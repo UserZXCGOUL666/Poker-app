@@ -1,4 +1,4 @@
-import { KeyRound, LockKeyhole, Mail, Send, ShieldCheck, UserPlus } from 'lucide-react';
+import { LockKeyhole, Mail, Send, ShieldCheck, UserPlus } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { api } from '../lib/api';
@@ -46,17 +46,13 @@ export function BrowserLoginPage() {
 
   return <main className="browser-login-shell">
     <section className="browser-login-card">
-      <header><span>{entryMethod === 'email' ? <Mail /> : <KeyRound />}</span><div><small>POKER CLUB</small><h1>Вход в браузере</h1><p>Зарегистрируйтесь по почте или подтвердите существующий Telegram-профиль.</p></div></header>
+      <header><img src="/kk.svg" width="72" alt="Коннекторы" /><h1>{entryMethod === 'email' && emailMode === 'register' ? 'Регистрация' : 'Вход в клуб'}</h1></header>
       <nav className="browser-login-methods">
         <button className={entryMethod === 'email' ? 'active' : ''} onClick={() => { setEntryMethod('email'); setError(null); }}><Mail />Почта</button>
         <button className={entryMethod === 'telegram' ? 'active' : ''} onClick={() => { setEntryMethod('telegram'); setError(null); }}><Send />Telegram</button>
       </nav>
 
       {entryMethod === 'email' ? <>
-        <div className="browser-email-modes">
-          <button className={emailMode === 'login' ? 'active' : ''} onClick={() => { setEmailMode('login'); setError(null); }}>Войти</button>
-          <button className={emailMode === 'register' ? 'active' : ''} onClick={() => { setEmailMode('register'); setError(null); }}>Регистрация</button>
-        </div>
         <form onSubmit={submitEmail} className="browser-email-form">
           {emailMode === 'register' && <label>Имя или клубный никнейм<input autoFocus autoComplete="name" value={firstName} onChange={(event) => setFirstName(event.target.value)} minLength={2} maxLength={50} placeholder="Например, RiverFox" /></label>}
           <label>Электронная почта<input autoFocus={emailMode === 'login'} autoComplete="email" inputMode="email" type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="player@example.com" /></label>
@@ -66,7 +62,8 @@ export function BrowserLoginPage() {
             {emailMode === 'register' ? <UserPlus /> : <LockKeyhole />}{saving ? 'Подождите…' : emailMode === 'register' ? 'Создать аккаунт' : 'Войти'}
           </button>
         </form>
-        <footer><ShieldCheck />Аккаунты, созданные по почте, получают только права игрока. Админ-панель им недоступна.</footer>
+        <button className="switch-mode" onClick={() => { setEmailMode(emailMode === 'login' ? 'register' : 'login'); setError(null); }}>{emailMode === 'login' ? 'Создать аккаунт' : 'Уже есть аккаунт? Войти'}</button>
+        <footer><ShieldCheck />Доступ администратора — через Telegram.</footer>
       </> : <>
         <ol><li><span>1</span><div><strong>Откройте Telegram-бота</strong><small>Нажмите кнопку ниже или отправьте боту команду <code>/login</code>.</small></div></li><li><span>2</span><div><strong>Получите одноразовый код</strong><small>Он действует 10 минут и срабатывает только один раз.</small></div></li><li><span>3</span><div><strong>Введите код здесь</strong><small>Вы войдёте в тот же профиль, которым пользуетесь в Telegram.</small></div></li></ol>
         {botUrl && <a className="browser-login-bot" href={botUrl} target="_blank" rel="noreferrer"><Send />Открыть Telegram-бота</a>}

@@ -1,8 +1,8 @@
-export const DEFAULT_ACCENT_COLOR = '#FF3D0A';
+export const DEFAULT_ACCENT_COLOR = '#09392F';
 export const ACCENT_STORAGE_KEY = 'poker-club-accent-color';
 
 export function normalizeAccentColor(value: string | null | undefined) {
-  return value && /^#[0-9A-Fa-f]{6}$/.test(value) ? value.toUpperCase() : DEFAULT_ACCENT_COLOR;
+  return value && value.toUpperCase() !== '#FF3D0A' && /^#[0-9A-Fa-f]{6}$/.test(value) ? value.toUpperCase() : DEFAULT_ACCENT_COLOR;
 }
 
 export function accentRgb(value: string) {
@@ -16,7 +16,7 @@ export function applyAccentColor(value: string | null | undefined) {
   const root = document.documentElement;
   root.style.setProperty('--blue', accent);
   root.style.setProperty('--blue-2', `color-mix(in srgb, ${accent} 76%, #00122f)`);
-  root.style.setProperty('--cyan', `color-mix(in srgb, ${accent} 58%, white)`);
+  root.style.setProperty('--cyan', `color-mix(in srgb, ${accent} 82%, #09392f)`);
   root.style.setProperty('--accent-rgb', `${red}, ${green}, ${blue}`);
   localStorage.setItem(ACCENT_STORAGE_KEY, accent);
   return accent;

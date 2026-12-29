@@ -24,6 +24,17 @@ export function TournamentTimerPage() {
   const { tournamentId = '' } = useParams();
   const { user } = useAuth();
   const [timer, setTimer] = useState<TournamentTimer | null>(null);
+  const [startTime, setStartTime] = useState(0);
+  useEffect(() => {
+    setStartTime(0);
+    if (!user || timer?.status !== 'READY') return;
+    let active = true;
+    api<{id:string; startsAt:string}[]>('/tournaments').then(items => {
+      const match = items.find(item => item.id === tournamentId);
+      if (active && match) setStartTime(Date.parse(match.startsAt));
+    }).catch(() => { /* Keep the welcome screen when the schedule is unavailable. */ });
+    return () => { active = false; };
+  }, [timer?.status, tournamentId, user?.id]);
   const [now, setNow] = useState(Date.now());
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -46,7 +57,7 @@ export function TournamentTimerPage() {
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
     if (!timer || settingsOpen) return;
-    setTopTicker(timer.topTicker ?? 'POKER CLUB · ТУРНИРНАЯ СЕРИЯ · ИГРАЕМ ЧЕСТНО · РАСТЁМ ВМЕСТЕ');
+    setTopTicker(timer.topTicker ?? 'КОННЕКТОРЫ · ТУРНИРНАЯ СЕРИЯ · ИГРАЕМ ЧЕСТНО · РАСТЁМ ВМЕСТЕ');
     setBottomTicker(timer.bottomTicker ?? 'СЛЕДИТЕ ЗА БЛАЙНДАМИ · УВАЖАЙТЕ ДИЛЕРА · СЛЕДУЮЩИЙ УРОВЕНЬ УКАЗАН СПРАВА');
     setTickerSpeed(timer.tickerSpeed || 28);
   }, [timer?.id, timer?.updatedAt, settingsOpen]);
@@ -105,8 +116,10 @@ export function TournamentTimerPage() {
   const progressDegrees = Math.round(progress * 300);
   const currentBlinds = display.currentLevel ? blindLabel(display.currentLevel) : '—';
   const nextBlinds = display.nextLevel ? blindLabel(display.nextLevel) : 'ФИНИШ';
-  const effectiveTopTicker = timer.topTicker || topTicker || `POKER CLUB · ${timer.tournament.title}`;
+  const effectiveTopTicker = timer.topTicker || topTicker || `КОННЕКТОРЫ · ${timer.tournament.title}`;
   const effectiveBottomTicker = timer.bottomTicker || bottomTicker || `УРОВЕНЬ ${levelNumber} · ${currentBlinds} · ДАЛЕЕ ${nextBlinds}`;
+  const untilStart = Math.ceil((startTime - now) / 1000);
+  const ready = display.status === 'READY';
   const clockDate = new Date(now);
 
   return <main className={`timer-screen hud-timer-screen ${display.currentLevel?.kind === 'BREAK' ? 'is-break' : ''}`}>
@@ -114,7 +127,7 @@ export function TournamentTimerPage() {
 
     <header className="hud-timer-header">
       <Link className="hud-ghost-button" to={user?.role === 'ADMIN' ? `/admin?section=tournaments&intent=openTournament&target=${tournamentId}` : '/games'}><ArrowLeft /> Назад</Link>
-      <div className="hud-timer-brand"><span className="hud-spade">♠</span><div><strong>POKER CLUB</strong><small>TOURNAMENT CONTROL</small></div></div>
+      <div className="hud-timer-brand"><img src="/kk.svg" alt="Коннекторы" width="56"/></div>
       <div className="hud-wall-clock"><strong>{wallClock.format(clockDate)}</strong><span>{wallDate.format(clockDate)}</span></div>
       <div className="hud-timer-tools">
         {user?.role === 'ADMIN' && <button className="hud-icon-button" onClick={() => setSettingsOpen(true)} aria-label="Настроить табло"><Settings2 /></button>}
@@ -126,7 +139,7 @@ export function TournamentTimerPage() {
       <aside className="hud-timer-panel hud-current-panel">
         <div className="hud-panel-kicker">ТЕКУЩИЙ ЭТАП</div>
         <h1>{display.currentLevel?.kind === 'BREAK' ? (display.currentLevel.label || 'ПЕРЕРЫВ') : timer.tournament.title}</h1>
-        <div className="hud-tag-row"><span className="hot">{display.currentLevel?.kind === 'BREAK' ? 'BREAK' : `LEVEL ${levelNumber}`}</span><span>{statusLabel(display.status)}</span></div>
+        <div className="hud-tag-row"><span className="hot">{display.currentLevel?.kind === 'BREAK' ? 'Перерыв' : `Уровень ${levelNumber}`}</span><span>{statusLabel(display.status)}</span></div>
         <div className="hud-rule" />
         <div className="hud-stat-pair"><div><span>БЛАЙНДЫ</span><strong>{currentBlinds}</strong></div><div><span>ANTE</span><strong>{display.currentLevel?.kind === 'LEVEL' ? (display.currentLevel.ante ?? 0) : '—'}</strong></div></div>
         <div className="hud-mini-status"><Gauge /><div><span>ЭТАП</span><strong>{display.currentLevelIndex + 1} / {timer.levels.length}</strong></div></div>
@@ -136,8 +149,8 @@ export function TournamentTimerPage() {
         <div className="hud-dial" style={{ '--dial-progress': `${progressDegrees}deg` } as CSSProperties}>
           <div className="hud-dial-scale" />
           <div className="hud-dial-core">
-            <span>{display.currentLevel?.kind === 'BREAK' ? 'ПЕРЕРЫВ' : 'ДО СЛЕДУЮЩЕГО УРОВНЯ'}</span>
-            <strong>{timerClock(display.remainingSeconds)}</strong>
+            <span>{ready ? (untilStart > 0 ? 'До начала' : 'Добро пожаловать') : display.currentLevel?.kind === 'BREAK' ? 'Перерыв' : 'До конца уровня'}</span>
+            <strong>{ready ? (untilStart > 0 ? timerClock(untilStart) : <img src="/kk.svg" width="130" alt="Коннекторы"/>) : timerClock(display.remainingSeconds)}</strong>
             <em>{statusLabel(display.status)}</em>
           </div>
         </div>

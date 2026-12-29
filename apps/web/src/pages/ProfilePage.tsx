@@ -323,8 +323,8 @@ export function ProfilePage() {
       <span className={frame?"profile-cosmetic-frame":undefined} style={frame?{"--cosmetic":frame.color} as CSSProperties:undefined}><Avatar firstName={profile.firstName} lastName={profile.lastName} photoUrl={profile.photoUrl} size="lg" /></span>
       <button className="profile-edit-button" onClick={openEditor}><Edit3 /> Изменить профиль</button>
       <h1>{profile.nickname || profile.username || `${profile.firstName} ${profile.lastName ?? ''}`}</h1>
-      <p>{profile.nickname ? `${profile.firstName} ${profile.lastName ?? ''}` : profile.username ? `@${profile.username}` : 'Игрок Poker Club'}</p>
-      <FactionMark slot={profile.factionMemberships?.[0]?.slot}/>{title&&<strong style={{color:title.color}}>{title.title}</strong>}{badge&&<span style={{color:badge.color}}>♦ {badge.title}</span>}<Link className="button secondary" to="/privileges">Косметика профиля</Link>
+      <p>{profile.nickname ? `${profile.firstName} ${profile.lastName ?? ''}` : profile.username ? `@${profile.username}` : 'Игрок клуба'}</p>
+      <FactionMark slot={profile.factionMemberships?.[0]?.slot}/>{title&&<strong style={{color:title.color}}>{title.title}</strong>}{badge&&<span style={{color:badge.color}}>♦ {badge.title}</span>}<Link className="button secondary" to="/privileges">Магазин за XP</Link>
       {profile.role === 'ADMIN' && <span className="admin-pill"><ShieldCheck size={14} /> Администратор</span>}
     </section>
     {profileMessage && !editing && <div className="profile-save-message">{profileMessage}</div>}

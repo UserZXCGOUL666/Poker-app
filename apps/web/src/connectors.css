@@ -1,0 +1,195 @@
+@font-face{font-family:manrope;src:url('/fonts/manrope-latin-wght-normal.woff2') format('woff2');font-weight:200 800;font-display:swap;}
+@font-face{font-family:manrope;src:url('/fonts/manrope-cyrillic-wght-normal.woff2') format('woff2');font-weight:200 800;font-display:swap;unicode-range:U+0400-052F,U+2116}
+@font-face{font-family:lora;src:url('/fonts/lora-latin-500-normal.woff2') format('woff2');font-weight:500;font-display:swap;}
+@font-face{font-family:lora;src:url('/fonts/lora-cyrillic-500-normal.woff2') format('woff2');font-weight:500;font-display:swap;unicode-range:U+0400-052F,U+2116}
+:root {
+ --sans: Manrope,Arial,sans-serif; --serif: Lora,Georgia,serif;
+ --paper:#fcf9f1; --pine:#09392f; --soft:#eaf0e9; --card:#fff;
+ --hud-bg:var(--paper); --hud-panel:white; --hud-panel-2:#f6f7f3; --hud-panel-3:var(--soft);
+ --hud-line:#dce4da; --hud-line-hot:var(--pine); --hud-text:var(--pine);
+ --hud-muted:#53685e; --hud-dim:#586e63; --hud-danger:#9b3237; --hud-yellow:#795626;
+ --hud-mint:#16634e; --hud-accent-2:var(--pine); --radius:18px;
+ color-scheme:light; font-family:var(--sans); background:var(--paper);
+}
+body,html .app-shell,.app-shell.app-shell-games,body .admin-shell,body .admin-main {background:var(--paper); color:var(--pine);border:none}
+body {font: 14px/1.45 var(--sans);font-variant-numeric:tabular-nums}
+::selection {background:var(--pine);color:white}
+:focus-visible {outline:3px solid #59947e;outline-offset:3px}
+button:not(:disabled),select {cursor:pointer}
+button:active:not(:disabled){transform:translateY(1px)}
+body :is(.button,.admin-sidebar nav button,.team-link,.diary-register-button){min-height:44px;border-radius:12px;font-size:14px;font-weight:700}
+body :is(.primary,.button.primary,.diary-register-button,.admin-sidebar nav button.active,.admin-bottom-nav button.active,.profile-tabs button.active,.segmented button.active,.hud-timer-controls button.primary,.admin-tabs button.active,.mine[aria-pressed=true]){
+ background:var(--pine);border-color:var(--pine);color:var(--paper)
+}
+body :is(.button.secondary,.button.ghost,.mine){background:var(--soft);color:var(--pine);border:none}
+body :is(input:not([type=checkbox],[type=radio],[type=range],[type=color]),select,textarea){background:white;color:var(--pine);border-color:#cdd8d0;border-radius:10px;min-height:44px;font-size:16px;max-width:100%}
+body :is(input,textarea)::placeholder{color:#697a72}
+body :is(.card,.community-panel,.ranking-table,.admin-card,.admin-panel,.profile-editor,.profile-detail,.week-navigation,.diary-tournament,.hud-timer-panel){background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:none}
+body [class*="backdrop"]{background:rgba(5,32,25,.45)}
+body .state-screen{background:var(--paper);color:var(--pine);text-align:center}
+body .state-screen p{font-size:14px}
+body .state-icon {background:#9b3237;color:white}
+body .avatar{background:#e2ebe2;border:none;color:var(--pine);font-weight:750}
+body .app-shell,body .app-shell.app-shell-games {width:min(100%,700px);max-width:none}
+body .brand-header,.app-shell-games .brand-header{display:flex;align-items:center;padding:calc(14px + max(env(safe-area-inset-top), var(--telegram-content-top))) 18px 14px;min-height:72px;background:var(--paper);border:none;gap:4px}
+.brand-header::after,.bottom-nav::before,.card::before,.page-heading::before{display:none}
+.club-logo{display:flex;align-items:center;gap:10px;font:500 21px var(--serif);margin-right:auto;letter-spacing:-.04em}
+.club-logo img{width:43px}
+body .header-actions{background:none;border:none;padding:0}
+body .app-shell .app-content{padding:10px 18px calc(105px + env(safe-area-inset-bottom))}
+body .app-shell .bottom-nav{width:min(100%,700px);max-width:none;background:var(--paper);border:0;border-top:1px solid var(--line);padding:8px 6px calc(8px + env(safe-area-inset-bottom));height:calc(76px + env(safe-area-inset-bottom));gap:2px;bottom:0;border-radius:0}
+body .bottom-nav a{color:var(--muted);font:650 11px var(--sans);border:0;gap:4px}
+body .bottom-nav a.active{background:var(--soft);color:var(--pine);border-radius:14px}
+body .page .page-heading,body .games-diary-heading .page-heading{padding:0;margin:0 0 18px}
+body .page :is(.page-heading,.welcome,.profile-hero) h1,body .admin-heading h1,.community-admin h1,body .browser-login-card header h1{font:500 clamp(29px,5vw,36px)/1.18 var(--serif);letter-spacing:-.04em;color:var(--pine);margin:4px 0;overflow-wrap:anywhere}
+body .page h2,body .community-page h2{font:500 21px/1.25 var(--serif);letter-spacing:-.025em}
+body .home-page{display:flex;flex-direction:column;gap:14px}
+.home-page>*{margin:0}
+.welcome{padding:6px 0 5px}
+.welcome span,.personal span,.personal small{color:var(--muted);font-size:12px;font-weight:600}
+.invitation{background:var(--pine) center/cover;color:var(--paper);border-radius:22px;padding:22px;display:grid;gap:20px;min-width:0}
+.invitation[style]{background-blend-mode:multiply;background-color:#27594e}
+.invite-top,.occupancy,.invite-empty{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.invite-top{color:#d2e3da;font-size:13px;font-weight:600}
+body .invitation h2,.invite-empty{font:500 clamp(27px,6vw,36px)/1.14 var(--serif);letter-spacing:-.035em;color:inherit;margin:0 0 8px;overflow-wrap:anywhere}
+.invite-info time{font-weight:600;font-size:16px;display:block}
+.invite-info time:first-letter{text-transform:uppercase}
+.occupancy{font-size:12px;margin-top:18px;color:#deebe3;white-space:nowrap}
+.occupancy progress{appearance:none;flex:1;min-width:0;width:0;height:5px;border:none;border-radius:8px;background:#44685f;overflow:hidden}
+.occupancy progress::-webkit-progress-bar{background:#44685f}
+.occupancy progress::-webkit-progress-value{background:var(--paper);border-radius:5px}
+.occupancy progress::-moz-progress-bar{background:var(--paper)}
+.invite-action,.invitation .home-seat-inline{background:var(--paper);border:none;color:var(--pine);font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:12px;font-weight:750}
+.invite-action svg{width:18px}
+.invite-action:disabled{background:#30594f;color:white;opacity:1}
+.personal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#fff;border:1px solid var(--line);padding:16px 0;border-radius:18px}
+.personal a{display:flex;align-items:center;flex-direction:column;gap:4px;text-align:center;padding:0 5px;overflow-wrap:anywhere}
+.personal a+a{border-left:1px solid var(--line)}
+.personal strong{font-size:17px;margin:auto 0;max-width:100%}
+.personal small{font-size:11px}
+body .home-page .card{padding:18px}
+.home-page .card header div>svg,.home-leader-row small{display:none}
+body .home-leader-row{grid-template-columns:22px 32px 1fr auto;border-color:var(--line)}
+body .home-leader-row :is(strong,b),body .home-page .card header a,body .home-full-stats{font-size:13px}
+body .home-result-metrics div{background:transparent;padding:10px 0}
+body .home-result-metrics strong{color:var(--pine);font-size:24px}
+body .home-result-metrics span{font-size:12px}
+body .faction-mark{background:var(--soft);padding:6px 10px;border:none;border-radius:20px;font-size:12px}
+body .community-page .page-heading{margin-bottom:4px}
+.seal{float:right;width:68px}
+.community-page .community-panel :is(p,small){font-size:13px}
+.community-progress{background:var(--soft)}
+.community-admin .community-panel{padding:20px}
+.community-admin .community-members>div{padding-block:8px;border-bottom:1px solid var(--line)}
+body .profile-hero{position:relative;gap:9px;padding:22px 12px;border-radius:22px;background:white;text-align:center}
+body .profile-hero[style]{box-shadow:inset 0 0 0 1000px #ffffffbf}
+body .profile-hero .profile-edit-button{min-height:40px;border-radius:24px;background:var(--soft);color:var(--pine)}
+body .profile-tabs,body .segmented,body .browser-login-methods{display:flex;gap:4px;border:0;background:var(--soft);border-radius:14px;padding:4px}
+body :is(.profile-tabs,.segmented,.browser-login-methods) button{flex:1;min-height:42px;border-radius:11px;font-size:13px}
+body .search-field{border:1px solid var(--line);background:white;border-radius:12px;height:50px}
+body .ranking-row{min-height:72px;border-color:var(--line);background:white}
+body .ranking-row:first-child{background:var(--soft)}
+body .ranking-row :is(b,strong){font-size:14px;color:var(--pine)}
+body .rating-page>.community-panel{display:block;color:var(--pine);font-weight:650;margin-bottom:16px}
+.quiet{padding:18px;text-align:center;color:var(--muted)}
+body .games-diary-heading{display:block;position:static;background:none;padding:0;border:none}
+.games-diary-heading .page-heading{display:flex;align-items:center;justify-content:space-between}
+.mine{border-radius:24px;padding:10px 16px;font-weight:650;min-height:44px}
+body .week-navigation{padding:10px}
+body .week-navigation button{border-radius:15px;min-height:42px;min-width:40px}
+body .week-diary{background:transparent;gap:12px;border:none}
+body .week-day-row{background:white;border-radius:16px;overflow:hidden;border:1px solid var(--line)}
+body .week-day-row.is-today{border-color:var(--pine)}
+body .week-day-label{background:var(--soft);color:var(--pine)}
+body .week-day-empty{min-height:38px;font-size:12px}
+body .week-day-row:has(.week-day-empty){display:flex;align-items:center;justify-content:space-between;padding:6px 12px;gap:8px}
+body .week-day-row:has(.week-day-empty) :is(.week-day-label,.week-day-content,.week-day-empty){background:none;border:none;padding:0;min-height:0}
+body .week-day-label em{background:transparent;color:var(--pine)}
+body .browser-login-shell{background:var(--paper);padding:22px 16px}
+body .browser-login-card{width:min(100%,430px);padding:clamp(20px,5vw,36px);border:1px solid var(--line);background:#fff;border-radius:24px;gap:18px}
+body .browser-login-card header{display:grid;justify-items:center;gap:16px;margin-bottom:8px}
+body .browser-login-card input{font-size:16px;min-height:50px}
+body .browser-login-card label{font-size:13px;color:var(--pine)}
+body .browser-login-methods button.active,body .browser-login-bot{color:var(--paper);background:var(--pine)}
+body .browser-login-card footer{font-size:12px;line-height:1.55;justify-content:center}
+.switch-mode{background:none;border:none;min-height:42px;display:block;margin:auto;font-size:14px;font-weight:700;color:var(--pine);text-decoration:underline;text-underline-offset:4px}
+body .admin-sidebar{background:white;border-color:var(--line)}
+body .admin-brand strong{font:500 19px var(--serif)}
+body .admin-mobile-head,body .admin-bottom-nav{background:var(--paper)}
+.team-link{display:flex;align-items:center;gap:10px;padding:10px 14px}
+.team-link:hover{background:var(--soft)}
+body .admin-heading>span,.admin-nav-label{display:none}
+body .hud-timer-screen{background:var(--paper);--hud-screen-accent:var(--pine);color:var(--pine)}
+body .hud-timer-screen.is-break{background:var(--pine);--hud-screen-accent:var(--paper)}
+.is-break .hud-timer-brand img{filter:brightness(0) invert(1)}
+body .hud-dial,body .hud-dial:before,body .hud-dial:after{background:none;border:none;box-shadow:none}
+body .hud-dial-scale{display:none}
+body .hud-dial-core>strong{font:750 clamp(42px,8vw,180px)/1 var(--sans);letter-spacing:-.06em}
+body .hud-dial-core>span{font-size:clamp(14px,1.4vw,25px)}
+body .hud-dial-core>em{background:var(--soft);color:var(--pine)}
+.is-break .hud-dial-core>span,.is-break .hud-wall-clock :is(span,strong){color:var(--paper)}
+@media(min-width:960px){
+ body .app-shell,body .app-shell.app-shell-games{width:min(96%,1040px)}
+ body .app-shell .bottom-nav{position:absolute;top:calc(10px + var(--telegram-content-top));width:54%;height:54px;border:none;padding:0;left:54%;background:none}
+ body .bottom-nav a{flex-direction:row;gap:6px;font-size:13px}
+ body .bottom-nav a svg{width:17px}
+ body .app-shell .app-content{padding-top:30px}
+ body .home-page{display:grid;grid-template-columns:1.15fr 1fr;align-items:start;gap:20px}
+ .home-page .welcome,.home-registration-message,.my-seat-card{grid-column:1/-1}
+ .home-page .invitation{padding:26px;gap:22px}
+ body .app-shell .page:not(.home-page){max-width:780px;margin:auto}
+}
+@media(max-width:375px){
+ body .app-shell .app-content{padding-inline:12px}
+ .club-logo{font-size:18px}
+ .personal :is(span,small){font-size:10px}
+ body .bottom-nav a{font-size:10px}
+ body .home-page .card{padding:14px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+.player-links{display:grid;gap:14px;min-width:0}
+body .home-result-metrics div{gap:4px;min-height:0}
+body .home-result-metrics span{min-height:0}
+body .home-page .card header>div{gap:0}
+body .browser-login-card>header{grid-template-columns:1fr;text-align:center;justify-items:center}
+body .ranking-table{overflow:hidden;margin-inline:0}
+body .ranking-row{padding:10px 12px}
+body .week-diary{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+body .week-day-row:has(.week-day-empty){min-height:56px;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0}
+body .week-day-row:has(.week-day-empty) .week-day-label>div{flex-wrap:wrap}
+body .week-day-empty svg{display:none}
+body .week-day-row.is-today .week-day-label em,body .diary-status,body .admin-pill{background:var(--soft);border:0;color:var(--pine)}
+body .diary-tournament{border:none}
+body .diary-tournament:before{display:none}
+body .diary-meta{display:flex;flex-wrap:wrap;gap:10px 18px;font-size:13px}
+body .diary-meta span{font-size:13px}
+body .week-navigation strong,body .week-day-label strong{font-size:14px}
+body .week-navigation span{font-size:12px}
+body .community-grid .button{margin-top:auto;white-space:normal;line-height:1.35;padding:9px}
+body .community-panel{overflow-wrap:anywhere;min-width:0}
+.club-tools{display:flex;flex-wrap:wrap;gap:8px}
+.club-tools button{border:0;background:var(--soft);border-radius:12px;min-height:44px;padding:8px 14px}
+.community-admin section{scroll-margin:20px}
+body .main-workspace{background:transparent!important}
+body .main-workspace-header h1{font:500 32px var(--serif)}
+body .main-tournament-tabs button.active{background:var(--soft)}
+body .main-tournament-tabs button.active>span{background:var(--pine);color:white}
+body .hud-timer-screen .hud-marquee{background:var(--pine);color:var(--paper)}
+body .hud-timer-screen.is-break .hud-marquee{background:var(--paper);color:var(--pine)}
+body .hud-timer-screen .hud-timer-header,body .hud-timer-panel,body .hud-timer-controls{--hud-screen-accent:var(--pine)}
+body .hud-timer-screen.is-break .hud-timer-header{background:var(--pine)}
+body .hud-timer-panel::before{display:none}
+body .hud-dial-core>strong{filter:none;white-space:nowrap}
+body .hud-clock-stage{background:none}
+body .hud-tag-row span,body .hud-dial-core>em,body .hud-panel-kicker{font-size:12px}
+body :is(.form-error,.games-notice.error,.home-registration-message.error){color:var(--danger);background:#fff1ee}
+@media(min-width:960px){
+ .player-links{align-self:stretch;grid-template-rows:1.4fr 1fr;gap:20px}
+ .personal{align-items:center}
+ .personal strong{font-size:22px}
+ .personal span,.personal small{font-size:13px}
+ .player-links>.community-panel{justify-content:center;padding:22px}
+ .player-links>.community-panel strong{font:500 20px var(--serif)}
+ .home-page>.card{align-self:stretch}
+}
+body .analytics-chart-day i.attendance,body .analytics-progress i,body .achievement-progress i,body .achievement-dialog-progress i,body .achievement-summary i{background:var(--pine)}

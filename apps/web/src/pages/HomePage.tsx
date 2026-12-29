@@ -66,7 +66,7 @@ export function HomePage() {
   const leadersBlock = <section className="home-leaders card">
     <header>
       <div><Trophy /><h2>Лидеры сезона</h2></div>
-      <Link to="/rating">Смотреть рейтинг <ChevronRight /></Link>
+      <Link to="/rating">Все <ChevronRight /></Link>
     </header>
     <div className="home-leader-list">
       {data.leaders.map((leader, index) => (
@@ -84,37 +84,29 @@ export function HomePage() {
   const resultsBlock = <section className="home-results-block card">
     <header><div><BarChart3 /><h2>Ваши результаты</h2></div></header>
     <div className="home-result-metrics">
-      <div><span>Турниров сыграно</span><strong>{data.gamesPlayed}</strong></div>
-      <div><span>Финальных столов</span><strong>{data.finalTables}</strong></div>
+      <div><span>Турниры</span><strong>{data.gamesPlayed}</strong></div>
+      <div><span>Финалы</span><strong>{data.finalTables}</strong></div>
       <div><span>Побед</span><strong>{data.wins}</strong></div>
     </div>
-    <Link className="home-full-stats" to="/profile?tab=overview">Открыть полную статистику <ChevronRight /></Link>
+    <Link className="home-full-stats" to="/profile?tab=overview">Вся статистика <ChevronRight /></Link>
   </section>;
 
   return <div className="page home-page">
-    <p className="season-line">{data.season?.name ?? 'Новый сезон'} · Неделя {data.week}</p>
-
-    <section
-      className={`home-overview-card ${data.branding?.hasRatingBanner ? 'home-overview-custom' : ''}`}
-      style={data.branding?.hasRatingBanner ? { backgroundImage: `linear-gradient(100deg, rgba(12, 13, 14, .96), rgba(31, 20, 14, .80)), url(${apiAssetUrl(`/branding/rating-banner?v=${encodeURIComponent(data.branding.updatedAt ?? '')}`)})` } : undefined}
-    >
-      <Link className="home-player-summary" to="/rating" aria-label="Открыть рейтинг игроков">
-        <small>ИГРОК</small>
-        <h1>{playerName(data.user)}</h1>
-        <span>Ваша позиция</span>
-        <strong>#{data.user.rank}</strong>
-        <em>из {data.user.totalUsers}</em>
-      </Link>
-      <div className="home-tournament-summary">
-        <small>БЛИЖАЙШИЙ ТУРНИР</small>
-        {data.nextTournament && next ? <>
-          <Link className="home-tournament-link" to={`/games?tournament=${data.nextTournament.id}`}>
-            <div><h2>{data.nextTournament.title}</h2><p>{next.day} {next.month} · {next.time}</p><span>{data.nextTournament.participantCount}/{data.nextTournament.capacity} участников</span></div>
-            <ChevronRight />
-          </Link>
+    <header className="welcome">
+      <span>{data.season?.name ?? 'Новый сезон'} · Неделя {data.week}</span>
+      <h1>Привет, {playerName(data.user)}!</h1>
+    </header>
+    <section className="invitation" style={data.branding?.hasRatingBanner ? {backgroundImage: `url(${apiAssetUrl(`/branding/rating-banner?v=${encodeURIComponent(data.branding.updatedAt ?? '')}`)})`} : undefined}>
+      <Link to="/games" className="invite-top">Ближайший турнир <ChevronRight size={18}/></Link>
+      {data.nextTournament && next ? <>
+        <Link className="invite-info" to={`/games?tournament=${data.nextTournament.id}`}>
+          <h2>{data.nextTournament.title}</h2>
+          <time dateTime={data.nextTournament.startsAt}>{new Date(data.nextTournament.startsAt).toLocaleDateString('ru-RU',{ weekday:'short',day:'numeric',month:'long' })} · {next.time}</time>
+          <div className="occupancy"><progress value={data.nextTournament.participantCount} max={Math.max(1,data.nextTournament.capacity)}/>{data.nextTournament.participantCount} из {data.nextTournament.capacity} мест</div>
+        </Link>
           {data.nextSeating?.tournament.id === data.nextTournament.id && <Link className="home-seat-inline" to={`/games?tournament=${data.nextTournament.id}`}><Armchair />Стол №{data.nextSeating.table.number} · место №{data.nextSeating.seatNumber}</Link>}
           <button
-            className={`home-registration-button ${activeRegistration ? 'registered' : ''}`}
+            className={`invite-action ${activeRegistration ? 'registered' : ''}`}
             disabled={savingRegistration || Boolean(activeRegistration) || !registrationAvailable}
             onClick={() => void registerForNextTournament()}
           >
@@ -126,19 +118,19 @@ export function HomePage() {
                   ? <><X />Регистрация закрыта</>
                   : <><UserCheck />{savingRegistration ? 'Записываем…' : data.nextTournament.participantCount >= data.nextTournament.capacity ? 'Встать в очередь' : 'Записаться'}</>}
           </button>
-        </> : <Link className="home-tournament-empty" to="/games"><span>Турниры скоро появятся</span><ChevronRight /></Link>}
-      </div>
+        </> : <Link className="invite-empty" to="/games"><span>Скоро объявим дату</span><ChevronRight /></Link>}
     </section>
     {registrationMessage && <div className={`home-registration-message ${registrationMessage.kind}`}>{registrationMessage.kind === 'success' ? <Check /> : <X />}{registrationMessage.text}</div>}
     {data.nextSeating && data.nextSeating.tournament.id !== data.nextTournament?.id && <section className="my-seat-card card"><span><Armchair /></span><div><small>ВАША РАССАДКА · {data.nextSeating.tournament.title}</small><strong>Стол №{data.nextSeating.table.number} <i>·</i> Место №{data.nextSeating.seatNumber}</strong></div><Link to={`/games?tournament=${data.nextSeating.tournament.id}`}><ChevronRight /></Link></section>}
 
-    <Link className="home-xp-card card" to="/profile?tab=rewards" aria-label="Открыть ранги и прогресс Club XP">
-      <div className="home-xp-progress" aria-label={`Прогресс до следующего ранга: ${Math.round(xp.progress)}%`}><i style={{ width: `${xp.progress}%` }} /></div>
-      <div className="home-rank-column"><small>РАНГ</small><strong>{xp.rank.name}</strong></div>
-      <div className="home-xp-column"><small>CLUB XP</small><strong>{points(data.user.clubXp)} XP</strong><span>{xp.nextRank ? `До ${xp.nextRank.name}: ${points(xp.xpToNext)} XP` : 'Максимальный ранг достигнут'}</span></div>
-      <ChevronRight className="home-xp-chevron" />
-    </Link>
-
-    <DailyEngagement before={<>{factionLink}{leadersBlock}{resultsBlock}</>} />
+    <div className="player-links">
+    <div className="personal">
+      <Link to="/rating"><span>В рейтинге</span><strong>№ {data.user.rank}</strong><small>из {data.user.totalUsers} игроков</small></Link>
+      <Link to="/profile?tab=rewards"><span>Ранг</span><strong>{xp.rank.name}</strong><small>{xp.nextRank ? `Ещё ${points(xp.xpToNext)} XP` : 'Высший ранг'}</small></Link>
+      <Link to="/privileges"><span>Баланс XP</span><strong>{points(data.user.clubXp)}</strong><small>В магазин →</small></Link>
+    </div>
+    {factionLink}
+    </div>
+    <DailyEngagement before={<>{resultsBlock}{data.leaders.length > 0 && leadersBlock}</>} />
   </div>;
 }

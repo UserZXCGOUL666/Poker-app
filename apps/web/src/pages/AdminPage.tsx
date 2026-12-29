@@ -111,7 +111,7 @@ type BrandingSettings = { ratingBannerImageData: string | null; accentColor: str
 type TrainingLeadSettings = { trainingSheetUrl: string; trainingLeadPopupEnabled: boolean; googleSheetsConfigured: boolean; googleServiceAccountEmail?: string | null; totalLeads?: number; unsyncedLeads?: number; updatedAt: string | null };
 
 const desktopSections = [
-  { id: 'overview' as const, label: 'MAIN', icon: LayoutDashboard },
+  { id: 'overview' as const, label: 'Игра', icon: LayoutDashboard },
   { id: 'players' as const, label: 'Игроки', icon: Users },
   { id: 'tournaments' as const, label: 'Турниры', icon: CalendarDays },
   { id: 'analytics' as const, label: 'Аналитика', icon: BarChart3 },
@@ -120,13 +120,13 @@ const desktopSections = [
   { id: 'more' as const, label: 'Ещё', icon: MoreHorizontal }
 ];
 const mobileSections = [
-  { id: 'overview' as const, label: 'MAIN', icon: LayoutDashboard },
+  { id: 'overview' as const, label: 'Игра', icon: LayoutDashboard },
   { id: 'players' as const, label: 'Игроки', icon: Users },
   { id: 'tournaments' as const, label: 'Турниры', icon: CalendarDays },
   { id: 'more' as const, label: 'Ещё', icon: MoreHorizontal }
 ];
 const sectionTitles: Record<AdminSection, string> = {
-  overview: 'MAIN', players: 'Игроки', tournaments: 'Турниры', seating: 'Рассадка', loyalty: 'Лояльность', analytics: 'Аналитика', audit: 'Аудит', access: 'Безопасность', settings: 'Настройки', more: 'Ещё'
+  overview: 'Игра', players: 'Игроки', tournaments: 'Турниры', seating: 'Рассадка', loyalty: 'Лояльность', analytics: 'Аналитика', audit: 'Аудит', access: 'Безопасность', settings: 'Настройки', more: 'Ещё'
 };
 
 export function AdminPage() {
@@ -209,9 +209,10 @@ export function AdminPage() {
   const sectionReady = section === 'overview' || section === 'loyalty' || section === 'analytics' || section === 'audit' || section === 'more' || Boolean(loadedSections[section]);
   return <div className="admin-shell">
     <aside className="admin-sidebar">
-      <div className="admin-brand"><span><Spade size={21} fill="currentColor" /></span><div><strong>POKER CLUB</strong><small>Панель управления</small></div></div>
+      <div className="admin-brand"><img src="/kk.svg" width="42" alt="" /><div><strong>Коннекторы</strong><small>Панель управления</small></div></div>
       <small className="admin-nav-label">РАБОЧЕЕ ПРОСТРАНСТВО</small>
       <nav>{desktopSections.map(({ id, label, icon: Icon }) => <button key={id} className={section === id ? 'active' : ''} onClick={() => navigate(id)}><Icon size={19} />{label}</button>)}</nav>
+      <Link className="team-link" to="/admin/community"><Spade size={18}/>Фракции и цели</Link>
       <div className="admin-user"><Link to="/profile" aria-label="Открыть профиль"><Avatar firstName={user!.firstName} lastName={user!.lastName} photoUrl={user!.photoUrl} size="sm" /></Link><div><strong>{user!.nickname || user!.firstName}</strong><small>Администратор</small></div><Link to="/" aria-label="Вернуться в приложение"><LogOut size={18} /></Link></div>
     </aside>
     <main className="admin-main">
@@ -617,7 +618,7 @@ function TournamentsTab({ seasons, tournaments, templates, intent, onDone, onOpe
     finally { setSaving(false); }
   }
   return <div className="admin-view">
-    <AdminHeading eyebrow="ИГРОВОЙ КАЛЕНДАРЬ" title="Турниры" text="Создание, настройки, шаблоны и архив. Проведение текущей игры вынесено в MAIN." actions={<><button className="button secondary" onClick={() => setTemplatesOpen(true)}><FileStack size={17} />Шаблоны</button><button className="button primary" onClick={() => { setTemplateDefault(null); setFormError(null); setCreateOpen(true); }}><Plus size={17} />Новый турнир</button></>} />
+    <AdminHeading eyebrow="ИГРОВОЙ КАЛЕНДАРЬ" title="Турниры" text="Создание, настройки, шаблоны и архив. Проведение текущей игры вынесено в разделе «Игра»." actions={<><button className="button secondary" onClick={() => setTemplatesOpen(true)}><FileStack size={17} />Шаблоны</button><button className="button primary" onClick={() => { setTemplateDefault(null); setFormError(null); setCreateOpen(true); }}><Plus size={17} />Новый турнир</button></>} />
     <div className="tournament-workspace">
       <aside className="tournament-panel">
         <div className="players-search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Название или место" /></div>
@@ -625,8 +626,8 @@ function TournamentsTab({ seasons, tournaments, templates, intent, onDone, onOpe
         <div className="tournament-list">{filtered.map((item) => <button key={item.id} className={selectedId === item.id ? 'active' : ''} onClick={() => setSelectedId(item.id)}><div className="mini-date"><strong>{tournamentDate(item.startsAt).day}</strong><span>{tournamentDate(item.startsAt).month}</span></div><div><strong>{item.title}</strong><small>{tournamentDate(item.startsAt).time} · {item.location || 'Без места'}</small></div><Status value={item.status} /></button>)}{!filtered.length && <Empty icon={<Search />} title="Турниры не найдены" text="Измените поиск или фильтр" />}</div>
       </aside>
       <section className="tournament-detail">{formError && !detail && !loadingDetail && <div className="form-error">{formError}</div>}{loadingDetail && !detail ? <Loading label="Открываем турнир…" /> : detail ? <>
-        <header className="tournament-detail-head"><div><Status value={detail.status} /><h2>{detail.title}</h2><p>{tournamentDate(detail.startsAt).full} · {detail.location || 'Место не указано'}</p></div><div><button className="button primary" onClick={() => onOpenMain(detail.id)}><LayoutDashboard size={16} />Открыть в MAIN</button><button className="button secondary" disabled={saving || detail.status !== 'UPCOMING'} onClick={() => void notify()}><Bell size={16} />Уведомить</button><button className="icon-button delete-tournament" title="Удалить турнир" onClick={() => void removeTournament()}><Trash2 size={16} /></button></div></header>
-        <div className="tournament-main-handoff"><LayoutDashboard /><div><strong>Операционная работа находится в MAIN</strong><p>Чек-ин, рассадка, карточки игроков, ребаи, выбывания, результаты, PTS и таймер доступны в едином рабочем пространстве.</p></div><button className="button secondary" onClick={() => onOpenMain(detail.id)}>Перейти</button></div>
+        <header className="tournament-detail-head"><div><Status value={detail.status} /><h2>{detail.title}</h2><p>{tournamentDate(detail.startsAt).full} · {detail.location || 'Место не указано'}</p></div><div><button className="button primary" onClick={() => onOpenMain(detail.id)}><LayoutDashboard size={16} />Открыть в разделе «Игра»</button><button className="button secondary" disabled={saving || detail.status !== 'UPCOMING'} onClick={() => void notify()}><Bell size={16} />Уведомить</button><button className="icon-button delete-tournament" title="Удалить турнир" onClick={() => void removeTournament()}><Trash2 size={16} /></button></div></header>
+        <div className="tournament-main-handoff"><LayoutDashboard /><div><strong>Операционная работа находится в разделе «Игра»</strong><p>Чек-ин, рассадка, карточки игроков, ребаи, выбывания, результаты, PTS и таймер доступны в едином рабочем пространстве.</p></div><button className="button secondary" onClick={() => onOpenMain(detail.id)}>Перейти</button></div>
         <form key={detail.id} className="admin-form tournament-edit-form" onSubmit={updateTournament}>
           <label>Название<input name="title" required minLength={2} defaultValue={detail.title} /></label>
           <div className="form-row"><label>Сезон<select name="seasonId" required defaultValue={detail.seasonId}>{seasons.map((season) => <option value={season.id} key={season.id}>{season.name}</option>)}</select></label><label>Дата и время<input name="startsAt" type="datetime-local" required defaultValue={dateTimeInput(detail.startsAt)} /></label></div>
@@ -1154,7 +1155,7 @@ function BrandingEditor({ onDone }: { onDone: (message: string) => void }) {
   }
   const changed = preview !== settings?.ratingBannerImageData;
   const accentChanged = normalizeAccentColor(accentColor) !== normalizeAccentColor(settings?.accentColor);
-  const presets = ['#3B8CFF', '#FF7A00', '#46D98B', '#A66BFF', '#F04458'];
+  const presets = ['#09392F', '#3B8CFF', '#FF7A00', '#46D98B', '#A66BFF', '#F04458'];
   return <section className="branding-editor">
     <div className="admin-section-title"><div><h2>Оформление клуба</h2><p>Общий акцент интерфейса и фоновое изображение рейтинговой карточки</p></div></div>
     <div className="theme-color-editor">

@@ -5,5 +5,5 @@ export function Loading({ label = 'Загружаем клуб…' }: { label?: 
 }
 
 export function ErrorState({ message }: { message: string }) {
-  return <div className="state-screen"><div className="state-icon">!</div><h2>Что-то пошло не так</h2><p>{message}</p></div>;
+  return <div className="state-screen"><div className="state-icon">!</div><h2>Что-то пошло не так</h2><p role="alert">{message}</p><button className="button primary" onClick={() => window.location.reload()}>Повторить</button></div>;
 }

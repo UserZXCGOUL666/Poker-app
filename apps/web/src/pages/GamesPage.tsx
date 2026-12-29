@@ -13,7 +13,7 @@ const rangeDate = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'sho
 const statusLabels: Record<TournamentVisualState, string> = {
   upcoming: 'ПРЕДСТОИТ',
   active: 'ИДЁТ',
-  finished: 'ЗАВЕРШЕНО',
+  finished: 'Завершено',
   cancelled: 'ОТМЕНЕНО'
 };
 
@@ -29,6 +29,7 @@ export function GamesPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
+  const [mine, setMine] = useState(false);
   const [weekOffset, setWeekOffset] = useState(0);
   const now = new Date();
 
@@ -87,7 +88,7 @@ export function GamesPage() {
 
   return <div className="page games-diary-page">
     <div className="games-diary-heading">
-      <div className="page-heading"><span className="eyebrow">КАЛЕНДАРЬ КЛУБА</span><h1>Турниры</h1><p>Вся игровая неделя — одним взглядом</p></div>
+      <div className="page-heading"><h1>Турниры</h1><button className="mine" aria-pressed={mine} onClick={() => setMine(!mine)}>Мои записи</button></div>
       <div className="week-navigation" aria-label="Навигация по неделям">
         <button onClick={() => setWeekOffset((value) => value - 1)} aria-label="Предыдущая неделя"><ChevronLeft /></button>
         <div><strong>{rangeDate.format(weekStart)} — {rangeDate.format(addLocalDays(weekStart, 6))}</strong><span>{weekOffset === 0 ? 'Текущая неделя' : weekOffset < 0 ? 'Прошедшая неделя' : 'Предстоящая неделя'}</span></div>
@@ -100,15 +101,17 @@ export function GamesPage() {
     {actionError && <div className="games-notice error"><X size={16} />{actionError}<button onClick={() => setActionError(null)}>Закрыть</button></div>}
 
     <div className="week-diary">
+      {mine && !Array.from(itemsByDay.values()).flat().some(game => game.registration && game.registration.status !== 'CANCELLED') && <p className="quiet">На этой неделе у вас нет записей. <button className="switch-mode" onClick={() => setMine(false)}>Все турниры</button></p>}
       {days.map((date) => {
         const key = localDateKey(date);
-        const tournaments = itemsByDay.get(key) ?? [];
+        const tournaments = (itemsByDay.get(key) ?? []).filter(game => !mine || (game.registration && game.registration.status !== 'CANCELLED'));
+        if (mine && !tournaments.length) return null;
         const isPast = date < startOfLocalDay(now);
         const isToday = key === localDateKey(now);
         return <section className={`week-day-row ${isPast ? 'is-past' : ''} ${isToday ? 'is-today' : ''}`} key={key}>
           <header className="week-day-label">
             <div><strong>{capitalize(dayName.format(date))}</strong><span>{dayDate.format(date)}</span></div>
-            {isToday ? <em>СЕГОДНЯ</em> : isPast ? <em>ЗАВЕРШЕНО</em> : null}
+            {isToday ? <em>Сегодня</em> : isPast && tournaments.length ? <em>Завершено</em> : null}
           </header>
           <div className="week-day-content">
             {tournaments.length ? tournaments.map((game) => {

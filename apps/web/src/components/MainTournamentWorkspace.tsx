@@ -263,14 +263,12 @@ export function MainTournamentWorkspace({ initialTournamentId, onNotice, onOpenT
     });
   }
 
-  if (loading && !details) return <div className="main-workspace-loading"><Loading label="Собираем MAIN…" /></div>;
+  if (loading && !details) return <div className="main-workspace-loading"><Loading label="Загружаем турниры…" /></div>;
 
   return <div className="main-workspace">
     <header className="main-workspace-header">
       <div>
-        <span>ТУРНИРНЫЙ ОПЕРАЦИОННЫЙ ЦЕНТР</span>
-        <h1>MAIN</h1>
-        <p>Стол, участники, таймер, выбывания, результаты и начисления без переходов между разделами.</p>
+        <h1>Игровой день</h1>
       </div>
       <div className="main-header-actions">
         <button className="button secondary" disabled={busy || !tournamentId} onClick={() => void refresh()}><RefreshCw size={16} />Обновить</button>
