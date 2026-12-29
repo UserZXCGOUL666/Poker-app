@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+import { FactionMark } from './CommunityPage';
 import { Crown, Search } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Avatar } from '../components/Avatar';
@@ -16,13 +18,13 @@ export function RatingPage() {
   if (error) return <ErrorState message={error} />;
   return <div className="page rating-page">
     <div className="page-heading"><span className="eyebrow">POKER CLUB</span><h1>Рейтинг</h1><p>Сильнейшие игроки клуба</p></div>
-    <div className="segmented"><button className={period === 'season' ? 'active' : ''} onClick={() => setPeriod('season')}>Сезон</button><button className={period === 'week' ? 'active' : ''} onClick={() => setPeriod('week')}>Неделя</button></div>
+    <Link className="community-panel" to="/community">Командный рейтинг и цели →</Link><div className="segmented"><button className={period === 'season' ? 'active' : ''} onClick={() => setPeriod('season')}>Сезон</button><button className={period === 'week' ? 'active' : ''} onClick={() => setPeriod('week')}>Неделя</button></div>
     <label className="search-field"><Search size={18} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Найти игрока" /></label>
     {!players ? <Loading label="Считаем рейтинг…" /> : <div className="ranking-table">
       {filtered?.map((player) => <div className={`ranking-row ${player.rank <= 3 ? `top-${player.rank}` : ''}`} key={player.id}>
         <span className="ranking-place">{player.rank === 1 ? <Crown size={18} /> : String(player.rank).padStart(2, '0')}</span>
         <Avatar firstName={player.firstName} lastName={player.lastName} photoUrl={player.photoUrl} size="sm" />
-        <div><strong>{player.nickname || player.username || `${player.firstName} ${player.lastName ?? ''}`}</strong><span>{player.firstName} {player.lastName}</span></div>
+        <div><strong>{player.nickname || player.username || `${player.firstName} ${player.lastName ?? ''}`}</strong><span>{player.firstName} {player.lastName}</span><FactionMark slot={player.factionMemberships?.[0]?.slot}/></div>
         <b>{points(player.points)}<small> PTS</small></b>
       </div>)}
     </div>}

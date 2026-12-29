@@ -1,3 +1,7 @@
+## Коннекторы — 2026-12-29 (community update)
+
+- Seasonal factions, tournament telemetry, configurable community goals, cosmetic catalog and automatic result scoring. See [COMMUNITY_RELEASE.md](COMMUNITY_RELEASE.md) for deployment, assumptions and checks.
+
 ## 2026-09-25 — Automatic DB migrations disabled
 
 - Removed `prisma migrate deploy` from Docker container startup.

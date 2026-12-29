@@ -7,7 +7,7 @@ import { api, post } from '../lib/api';
 import { tournamentDate } from '../lib/format';
 
 type LoyaltySettings = {
-  dailyHandXp: number; referralInviterXp: number; referralInviteeXp: number; streakResetDays: number;
+  tournamentCompletionXp:number; dailyHandXp: number; referralInviterXp: number; referralInviteeXp: number; streakResetDays: number;
   referralEnabled: boolean; dailyHandEnabled: boolean; tipsEnabled: boolean;
 };
 type Tip = { id: string; title: string; body: string; category: string; sortOrder: number; isActive: boolean };
@@ -59,7 +59,7 @@ export function LoyaltyAdminTab({ onDone }: { onDone: (message: string) => void 
     const form = new FormData(event.currentTarget); setSaving(true); setError(null);
     try {
       await post('/admin/loyalty/settings', {
-        dailyHandXp: Number(form.get('dailyHandXp')), referralInviterXp: Number(form.get('referralInviterXp')),
+        tournamentCompletionXp:Number(form.get('tournamentCompletionXp')), dailyHandXp: Number(form.get('dailyHandXp')), referralInviterXp: Number(form.get('referralInviterXp')),
         referralInviteeXp: Number(form.get('referralInviteeXp')), streakResetDays: Number(form.get('streakResetDays')),
         referralEnabled: form.get('referralEnabled') === 'on', dailyHandEnabled: form.get('dailyHandEnabled') === 'on', tipsEnabled: form.get('tipsEnabled') === 'on'
       }, 'PUT');
@@ -159,7 +159,7 @@ export function LoyaltyAdminTab({ onDone }: { onDone: (message: string) => void 
     <form className="loyalty-settings-card" onSubmit={saveSettings}>
       <header><span><Settings2 /></span><div><h2>Правила начислений</h2><p>Меняются без деплоя. Rating PTS эти настройки не затрагивают.</p></div><button className="button primary" disabled={saving}><Save />Сохранить</button></header>
       <div className="loyalty-settings-grid">
-        <label>Правильная раздача<input name="dailyHandXp" type="number" min="0" max="10000" defaultValue={data.settings.dailyHandXp} /><small>Club XP</small></label>
+        <label>Завершённый турнир<input name="tournamentCompletionXp" type="number" min="0" max="10000" defaultValue={data.settings.tournamentCompletionXp}/><small>Club XP каждому игроку</small></label><label>Правильная раздача<input name="dailyHandXp" type="number" min="0" max="10000" defaultValue={data.settings.dailyHandXp} /><small>Club XP</small></label>
         <label>Пригласившему<input name="referralInviterXp" type="number" min="0" max="100000" defaultValue={data.settings.referralInviterXp} /><small>после визита</small></label>
         <label>Новому игроку<input name="referralInviteeXp" type="number" min="0" max="100000" defaultValue={data.settings.referralInviteeXp} /><small>после визита</small></label>
         <label>Сброс серии<input name="streakResetDays" type="number" min="1" max="365" defaultValue={data.settings.streakResetDays} /><small>дней перерыва</small></label>

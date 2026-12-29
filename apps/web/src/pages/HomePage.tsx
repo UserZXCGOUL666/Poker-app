@@ -5,6 +5,7 @@ import { Avatar } from '../components/Avatar';
 import { DailyEngagement } from '../components/DailyEngagement';
 import { ErrorState, Loading } from '../components/Loading';
 import { api, apiAssetUrl, post } from '../lib/api';
+import { FactionMark } from './CommunityPage';
 import { clubRankProgress } from '../lib/clubRank';
 import { points, tournamentDate } from '../lib/format';
 import type { HomeData } from '../types';
@@ -35,7 +36,7 @@ export function HomePage() {
   if (!data) return <Loading />;
 
   const next = data.nextTournament ? tournamentDate(data.nextTournament.startsAt) : null;
-  const xp = clubRankProgress(data.user.clubXp);
+  const xp = clubRankProgress(data.user.lifetimeXp ?? data.user.clubXp);
   const activeRegistration = data.nextTournament?.registration && data.nextTournament.registration.status !== 'CANCELLED'
     ? data.nextTournament.registration
     : null;
@@ -61,6 +62,7 @@ export function HomePage() {
     }
   }
 
+  const factionLink = <Link className="community-panel" to="/community"><div className="community-between"><strong>Сообщество и цели</strong><FactionMark slot={data.user.factionMemberships?.[0]?.slot}/><ChevronRight size={16}/></div></Link>;
   const leadersBlock = <section className="home-leaders card">
     <header>
       <div><Trophy /><h2>Лидеры сезона</h2></div>
@@ -133,10 +135,10 @@ export function HomePage() {
     <Link className="home-xp-card card" to="/profile?tab=rewards" aria-label="Открыть ранги и прогресс Club XP">
       <div className="home-xp-progress" aria-label={`Прогресс до следующего ранга: ${Math.round(xp.progress)}%`}><i style={{ width: `${xp.progress}%` }} /></div>
       <div className="home-rank-column"><small>РАНГ</small><strong>{xp.rank.name}</strong></div>
-      <div className="home-xp-column"><small>CLUB XP</small><strong>{points(xp.xp)} XP</strong><span>{xp.nextRank ? `До ${xp.nextRank.name}: ${points(xp.xpToNext)} XP` : 'Максимальный ранг достигнут'}</span></div>
+      <div className="home-xp-column"><small>CLUB XP</small><strong>{points(data.user.clubXp)} XP</strong><span>{xp.nextRank ? `До ${xp.nextRank.name}: ${points(xp.xpToNext)} XP` : 'Максимальный ранг достигнут'}</span></div>
       <ChevronRight className="home-xp-chevron" />
     </Link>
 
-    <DailyEngagement before={<>{leadersBlock}{resultsBlock}</>} />
+    <DailyEngagement before={<>{factionLink}{leadersBlock}{resultsBlock}</>} />
   </div>;
 }

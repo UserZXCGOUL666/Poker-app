@@ -7,7 +7,7 @@ import { AdminPage } from './pages/AdminPage';
 import { GamesPage } from './pages/GamesPage';
 import { HomePage } from './pages/HomePage';
 import { ProfilePage } from './pages/ProfilePage';
-import { PrivilegesPage } from './pages/PrivilegesPage';
+import { CommunityPage, CommunityAdmin, CosmeticShop } from './pages/CommunityPage';
 import { RatingPage } from './pages/RatingPage';
 import { BrowserLoginPage } from './pages/BrowserLoginPage';
 import { TournamentTimerPage } from './pages/TournamentTimerPage';
@@ -55,7 +55,9 @@ export default function App() {
         <Route index element={<HomePage />} />
         <Route path="games" element={<GamesPage />} />
         <Route path="rating" element={<RatingPage />} />
-        <Route path="privileges" element={<PrivilegesPage />} />
+        <Route path="privileges" element={<CosmeticShop />} />
+        <Route path="community" element={<CommunityPage />} />
+        <Route path="admin/community" element={user.role === 'ADMIN' ? <CommunityAdmin /> : <Navigate to="/" replace />} />
         <Route path="profile" element={<ProfilePage />} />
         <Route path="admin" element={user.role === 'ADMIN' ? <AdminPage /> : <Navigate to="/" replace />} />
       </Route>

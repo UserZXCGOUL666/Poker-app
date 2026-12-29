@@ -1,7 +1,7 @@
 export type Role = 'PLAYER' | 'ADMIN';
 export type TournamentStatus = 'UPCOMING' | 'ACTIVE' | 'FINISHED' | 'CANCELLED';
 export type TournamentRegistrationStatus = 'REGISTERED' | 'WAITLISTED' | 'CHECKED_IN' | 'PLAYED' | 'CANCELLED';
-export type TournamentPlayerActionType = 'REBUY' | 'REENTRY' | 'ELIMINATION' | 'BOUNTY' | 'BONUS_XP';
+export type TournamentPlayerActionType = 'REBUY' | 'REENTRY' | 'ELIMINATION' | 'BOUNTY' | 'BONUS_XP' | 'ADDON' | 'BUYIN' | 'CUSTOM';
 
 export type PlayerTag = { id: string; name: string; color: string };
 
@@ -17,9 +17,11 @@ export type User = {
   role: Role;
   points: number;
   clubXp: number;
+  lifetimeXp?: number;
+  factionMemberships?: {slot:number}[];
 };
 
-export type Player = Pick<User, 'id' | 'firstName' | 'lastName' | 'username' | 'nickname' | 'photoUrl' | 'points'> & { rank?: number };
+export type Player = Pick<User, 'id' | 'firstName' | 'lastName' | 'username' | 'nickname' | 'photoUrl' | 'points'> & { rank?: number; factionMemberships?: {slot:number}[] };
 
 export type Season = {
   id: string;
@@ -28,6 +30,7 @@ export type Season = {
   startsAt: string;
   endsAt: string;
   isActive: boolean;
+  customUnitName?: string;
   finalizedAt?: string | null;
   finalizedById?: string | null;
   standings?: { rank: number; points: number; user: Pick<User, 'id' | 'firstName' | 'lastName' | 'username'> }[];
@@ -42,6 +45,7 @@ export type Tournament = {
   startsAt: string;
   location: string | null;
   capacity: number;
+  finalTableSize?: number;
   participantCount: number;
   status: TournamentStatus;
   registrationClosed: boolean;
@@ -103,7 +107,7 @@ export type PointTransaction = {
 export type HomeData = {
   season: Season | null;
   week: number;
-  user: Player & Pick<User, 'clubXp'> & { rank: number; totalUsers: number };
+  user: Player & Pick<User, 'clubXp' | 'lifetimeXp'> & { rank: number; totalUsers: number };
   nextTournament: Tournament | null;
   weeklyPoints: number;
   finalTables: number;
@@ -117,7 +121,7 @@ export type HomeData = {
 export type ClubXpTransaction = {
   id: string;
   userId: string;
-  source: 'DAILY_HAND' | 'REFERRAL_INVITER' | 'REFERRAL_INVITEE' | 'ACHIEVEMENT' | 'ADMIN_ADJUSTMENT' | 'REVERSAL';
+  source: 'DAILY_HAND' | 'REFERRAL_INVITER' | 'REFERRAL_INVITEE' | 'ACHIEVEMENT' | 'ADMIN_ADJUSTMENT' | 'REVERSAL' | 'COSMETIC_PURCHASE' | 'TOURNAMENT_COMPLETED';
   amount: number;
   balanceAfter: number;
   reason: string;

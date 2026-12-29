@@ -52,6 +52,7 @@ loyaltyAdminRouter.get('/', async (_req, res) => {
 });
 
 const settingsSchema = z.object({
+  tournamentCompletionXp: z.coerce.number().int().min(0).max(10000).optional(),
   dailyHandXp: z.coerce.number().int().min(0).max(10_000),
   referralInviterXp: z.coerce.number().int().min(0).max(100_000),
   referralInviteeXp: z.coerce.number().int().min(0).max(100_000),

@@ -11,12 +11,13 @@ import { browserInviteExpiresAt, createBrowserInviteToken, hashBrowserInviteToke
 import { applyManualPointChange } from '../services/points.js';
 import { shouldResetSeasonBalances } from '../services/seasons.js';
 import { participantsFitCapacity } from '../services/tournaments.js';
+import { defaultTournamentScore, serial } from '../services/community.js';
 import { writeAudit } from '../services/audit.js';
 import { applyBulkPointChanges, reversePointTransaction } from '../services/pointOperations.js';
 import { registerForTournament, shouldNotifyRegistrationStatusChange, updateRegistrationStatus } from '../services/registrations.js';
 import { generateRecurringTournaments } from '../services/recurringTournaments.js';
 import { finalizeSeason } from '../services/seasonsFinalization.js';
-import { applyClubXpInTransaction } from '../services/loyalty.js';
+import { applyClubXpInTransaction, evaluateAchievements } from '../services/loyalty.js';
 import { assignPlayerSeat, autoSeatTournament, closeTournamentTable, createTournamentTable, getTournamentSeating, unseatPlayer, updateTournamentTableCapacity } from '../services/seating.js';
 import { loyaltyAdminRouter } from './loyaltyAdmin.js';
 import { analyticsAdminRouter } from './analyticsAdmin.js';
@@ -701,6 +702,7 @@ const tournamentBaseSchema = z.object({
   capacity: z.coerce.number().int().min(2).max(1000).default(48),
   participantCount: z.coerce.number().int().min(0).max(1000).default(0),
   status: z.nativeEnum(TournamentStatus).default(TournamentStatus.UPCOMING),
+  finalTableSize: z.coerce.number().int().min(2).max(10).default(8),
   registrationClosed: z.boolean().default(false),
   registrationDeadline: z.coerce.date().nullable().optional()
 });
@@ -753,6 +755,10 @@ adminRouter.patch('/tournaments/:id', async (req, res, next) => {
     const existing = await prisma.tournament.findUnique({ where: { id: req.params.id } });
     if (!existing) return res.status(404).json({ message: 'Турнир не найден' });
     const data = tournamentSchema.parse({ ...existing, ...patch });
+    if(data.seasonId!==existing.seasonId && await prisma.tournamentRegistration.count({where:{tournamentId:existing.id}}))throw new AppError('Нельзя перенести турнир в другой сезон после регистрации',409);
+    if(data.status==='FINISHED'&&existing.status!=='FINISHED')throw new AppError('Завершите турнир через подтверждение итоговых мест — PTS и XP начислятся автоматически',409);
+    if(data.finalTableSize!==existing.finalTableSize && await prisma.tournamentResult.count({where:{tournamentId:existing.id}}))throw new AppError('Размер финального стола уже зафиксирован в результатах',409);
+
     const tournament = await prisma.$transaction(async (tx) => {
       const updated = await tx.tournament.update({ where: { id: existing.id }, data });
       await writeAudit(tx, {
@@ -815,9 +821,10 @@ const tournamentActionSchema = z.object({
   userId: z.string().min(1),
   targetUserId: z.string().min(1).optional(),
   type: z.nativeEnum(TournamentPlayerActionType),
-  value: z.coerce.number().int().min(1).max(100_000).default(1),
+  value: z.coerce.number().int().min(-100_000).max(100_000).default(1),
   note: z.string().trim().max(300).optional()
 }).superRefine((data, context) => {
+  if (data.value === 0 || (data.type !== TournamentPlayerActionType.CUSTOM && data.value < 1)) context.addIssue({code:'custom',path:['value'],message:'Некорректное значение'});
   if (data.type === TournamentPlayerActionType.BOUNTY && !data.targetUserId) {
     context.addIssue({ code: 'custom', path: ['targetUserId'], message: 'Для баунти укажите выбывшего игрока' });
   }
@@ -843,12 +850,13 @@ adminRouter.get('/tournaments/:id/actions', async (req, res, next) => {
 adminRouter.post('/tournaments/:id/actions', async (req, res, next) => {
   try {
     const data = tournamentActionSchema.parse(req.body);
-    const action = await prisma.$transaction(async (tx) => {
-      const tournament = await tx.tournament.findUnique({ where: { id: req.params.id }, select: { id: true, title: true, status: true } });
+    const action = await serial(async (tx) => {
+      const tournament = await tx.tournament.findUnique({ where: { id: req.params.id }, select: { id: true, title: true, status: true, season: {select:{finalizedAt:true}} } });
       if (!tournament) throw new AppError('Турнир не найден', 404, 'TOURNAMENT_NOT_FOUND');
-      if (tournament.status === TournamentStatus.FINISHED || tournament.status === TournamentStatus.CANCELLED) {
+      if ((tournament.status === TournamentStatus.FINISHED && data.type !== 'CUSTOM') || tournament.status === TournamentStatus.CANCELLED) {
         throw new AppError('Операции доступны только для текущего турнира', 409, 'TOURNAMENT_ACTIONS_LOCKED');
       }
+      if(tournament.season.finalizedAt)throw new AppError('Сезон закрыт',409);
       const registration = await tx.tournamentRegistration.findUnique({
         where: { tournamentId_userId: { tournamentId: tournament.id, userId: data.userId } },
         include: { user: { select: { id: true, firstName: true, lastName: true, username: true, nickname: true } } }
@@ -863,6 +871,7 @@ adminRouter.post('/tournaments/:id/actions', async (req, res, next) => {
       if (data.targetUserId && (!target || target.status === TournamentRegistrationStatus.CANCELLED || target.status === TournamentRegistrationStatus.WAITLISTED)) {
         throw new AppError('Целевой игрок не участвует в турнире', 409, 'TARGET_NOT_IN_TOURNAMENT');
       }
+      if(data.type==='BUYIN' && (['CHECKED_IN','PLAYED'].includes(registration.status)||await tx.tournamentPlayerAction.count({where:{tournamentId:tournament.id,userId:data.userId,type:'BUYIN'}})))throw new AppError('Бай-ин уже зафиксирован',409);
       const lastStateAction = await tx.tournamentPlayerAction.findFirst({
         where: { tournamentId: tournament.id, userId: data.userId, type: { in: [TournamentPlayerActionType.ELIMINATION, TournamentPlayerActionType.REENTRY] } },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }]
@@ -924,6 +933,7 @@ adminRouter.post('/tournaments/:id/actions', async (req, res, next) => {
       const playerName = registration.user.nickname || registration.user.username || `${registration.user.firstName} ${registration.user.lastName ?? ''}`.trim();
       const targetName = target ? target.user.nickname || target.user.username || `${target.user.firstName} ${target.user.lastName ?? ''}`.trim() : null;
       const labels: Record<TournamentPlayerActionType, string> = {
+        BUYIN: `Бай-ин: ${playerName}`, ADDON: `Аддон: ${playerName}`, CUSTOM: `Условная единица: ${playerName} (${data.value})`,
         REBUY: `Ребай: ${playerName}`,
         REENTRY: `Повторный вход: ${playerName}`,
         ELIMINATION: `Выбыл: ${playerName}`,
@@ -1134,7 +1144,7 @@ adminRouter.get('/audit', async (req, res, next) => {
 });
 
 const resultSchema = z.object({
-  results: z.array(z.object({ userId: z.string().min(1), place: z.coerce.number().int().positive() })).min(2).max(1000)
+  results: z.array(z.object({ userId: z.string().min(1), place: z.coerce.number().int().positive(), points: z.coerce.number().int().min(1).max(100000).optional() })).min(2).max(1000)
 }).superRefine(({ results }, ctx) => {
   const users = new Set(results.map((item) => item.userId));
   const places = new Set(results.map((item) => item.place));
@@ -1147,38 +1157,40 @@ const resultSchema = z.object({
 adminRouter.put('/tournaments/:id/results', async (req, res, next) => {
   try {
     const { results } = resultSchema.parse(req.body);
-    const tournament = await prisma.tournament.findUnique({ where: { id: req.params.id }, include: { _count: { select: { pointBatches: true } } } });
-    if (!tournament) return res.status(404).json({ message: 'Турнир не найден' });
-    if (tournament._count.pointBatches > 0) return res.status(409).json({ message: 'После пакетного начисления места зафиксированы. Ошибочные очки отменяйте встречной проводкой.' });
-    const users = await prisma.user.count({ where: { id: { in: results.map((item) => item.userId) } } });
-    if (users !== results.length) return res.status(400).json({ message: 'Один или несколько игроков не найдены' });
-
-    await prisma.$transaction(async (tx) => {
-      const previousResults = await tx.tournamentResult.findMany({ where: { tournamentId: tournament.id }, orderBy: { place: 'asc' }, select: { userId: true, place: true } });
-      await tx.tournamentResult.deleteMany({ where: { tournamentId: tournament.id } });
-      await tx.tournamentResult.createMany({
-        data: results.map((item) => ({
-          tournamentId: tournament.id,
-          userId: item.userId,
-          place: item.place,
-          points: 0,
-          isFinalTable: item.place <= Math.min(8, results.length)
-        }))
-      });
-      await tx.tournament.update({
-        where: { id: tournament.id },
-        data: { status: TournamentStatus.FINISHED, participantCount: results.length }
-      });
-      await tx.tournamentRegistration.updateMany({
-        where: { tournamentId: tournament.id, userId: { in: results.map((item) => item.userId) }, status: { not: TournamentRegistrationStatus.CANCELLED } },
-        data: { status: TournamentRegistrationStatus.PLAYED }
-      });
-      await writeAudit(tx, {
-        actorId: req.auth!.userId, action: 'TOURNAMENT_RESULTS_UPDATED', entityType: 'Tournament', entityId: tournament.id,
-        summary: `Сохранены результаты «${tournament.title}»: ${results.length} игроков`, before: previousResults, after: results
-      });
+    const response = await serial(async tx => {
+      const tournament = await tx.tournament.findUnique({where:{id:req.params.id},include:{season:true,pointBatches:true,results:true}});
+      if (!tournament) throw new AppError('Турнир не найден',404);
+      if (tournament.pointBatches.length) {
+        const same = results.length === tournament.results.length && results.every(r=>tournament.results.some(old=>old.userId===r.userId&&old.place===r.place&&(r.points===undefined||r.points===old.points)));
+        if (same) return {message:'Итоги уже сохранены, PTS начислены',duplicate:true};
+        throw new AppError('После начисления места зафиксированы. Ошибочные очки отменяйте встречной проводкой.',409);
+      }
+      if (!tournament.season.isActive || tournament.season.finalizedAt || tournament.status==='CANCELLED') throw new AppError('Турнир не относится к активному незавершённому сезону',409);
+      const users=await tx.user.count({where:{id:{in:results.map(r=>r.userId)}}});
+      if(users!==results.length)throw new AppError('Один или несколько игроков не найдены',400);
+      const attended=await tx.tournamentRegistration.findMany({where:{tournamentId:tournament.id,status:{in:['CHECKED_IN','PLAYED']}},select:{userId:true}});
+      if(attended.some(r=>!results.some(x=>x.userId===r.userId)))throw new AppError('Укажите итоговое место каждого участника с подтверждённым посещением',400);
+      const buyins=await tx.tournamentPlayerAction.findMany({where:{tournamentId:tournament.id,type:'BUYIN'},select:{userId:true}});
+      if(buyins.some(r=>!results.some(x=>x.userId===r.userId)))throw new AppError('Укажите итоговое место каждого игрока с бай-ином',400);
+      const completionXp=(await tx.loyaltySettings.findUnique({where:{id:'main'},select:{tournamentCompletionXp:true}}))?.tournamentCompletionXp??25;
+      const previousResults=tournament.results.map(r=>({userId:r.userId,place:r.place}));
+      await tx.tournamentResult.deleteMany({where:{tournamentId:tournament.id}});
+      await tx.tournamentResult.createMany({data:results.map(r=>({tournamentId:tournament.id,userId:r.userId,place:r.place,points:r.points??defaultTournamentScore(r.place),isFinalTable:r.place<=Math.min(tournament.finalTableSize,results.length)}))});
+      const batch=await tx.pointBatch.create({data:{tournamentId:tournament.id,createdById:req.auth!.userId,idempotencyKey:'auto-results:'+tournament.id,note:'Автоматическое начисление по итоговым местам'}});
+      for(const r of results){
+        const amount=r.points??defaultTournamentScore(r.place);
+        const user=await tx.user.update({where:{id:r.userId},data:{points:{increment:amount}},select:{points:true}});
+        await tx.pointTransaction.create({data:{userId:r.userId,seasonId:tournament.seasonId,createdById:req.auth!.userId,batchId:batch.id,type:'AWARD',amount,balanceAfter:user.points,reason:tournament.title+': '+r.place+' место'}});
+        if(completionXp>0)await applyClubXpInTransaction(tx,{userId:r.userId,amount:completionXp,source:'TOURNAMENT_COMPLETED',reason:'Завершённый турнир: '+tournament.title,idempotencyKey:'tournament-completed:'+tournament.id+':'+r.userId,createdById:req.auth!.userId,metadata:{tournamentId:tournament.id}});
+      }
+      await tx.tournament.update({where:{id:tournament.id},data:{status:'FINISHED',participantCount:results.length}});
+      await tx.tournamentRegistration.updateMany({where:{tournamentId:tournament.id,userId:{in:results.map(r=>r.userId)},status:{not:'CANCELLED'}},data:{status:'PLAYED'}});
+      await writeAudit(tx,{actorId:req.auth!.userId,action:'TOURNAMENT_RESULTS_UPDATED',entityType:'Tournament',entityId:tournament.id,summary:'Результаты и PTS сохранены: '+tournament.title,before:previousResults,after:results});
+      await writeAudit(tx,{actorId:req.auth!.userId,action:'POINTS_BATCH_CREATED',entityType:'PointBatch',entityId:batch.id,summary:'Автоматические PTS за турнир: '+tournament.title});
+      return {message:'Итоговые места сохранены, PTS и Club XP начислены',duplicate:false};
     });
-    return res.json({ message: 'Места сохранены. Очки начисляются отдельно вручную.' });
+    if(!response.duplicate) await Promise.all(results.map(r=>evaluateAchievements(r.userId).catch(e=>console.error('Не удалось обновить достижения',e))));
+    return res.json(response);
   } catch (error) { return next(error); }
 });
 

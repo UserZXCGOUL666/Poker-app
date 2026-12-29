@@ -39,6 +39,9 @@ enum TournamentPlayerActionType {
   ELIMINATION
   BOUNTY
   BONUS_XP
+  ADDON
+  BUYIN
+  CUSTOM
 }
 
 enum ReasonPresetKind {
@@ -54,6 +57,8 @@ enum ClubXpSource {
   ACHIEVEMENT
   ADMIN_ADJUSTMENT
   REVERSAL
+  COSMETIC_PURCHASE
+  TOURNAMENT_COMPLETED
 }
 
 enum ReferralStatus {
@@ -98,6 +103,9 @@ model User {
   profilePhotoPublicId  String?
   role                  UserRole                 @default(PLAYER)
   points                Int                      @default(0)
+  lifetimeXp            Int                      @default(0)
+  factionMemberships    FactionMembership[]
+  cosmetics             UserCosmetic[]
   clubXp                Int                      @default(0)
   referralCode          String?                  @unique
   lastSeenAt            DateTime                 @default(now())
@@ -211,6 +219,10 @@ model Season {
   finalizedAt       DateTime?
   finalizedById     String?
   createdAt         DateTime           @default(now())
+  factionCount      Int                @default(2)
+  customUnitName    String             @default("Условная единица")
+  factionMemberships FactionMembership[]
+  communityGoals    CommunityGoal[]
   tournaments       Tournament[]
   pointTransactions PointTransaction[]
   standings         SeasonStanding[]
@@ -229,6 +241,7 @@ model Tournament {
   capacity             Int                      @default(48)
   participantCount     Int                      @default(0)
   status               TournamentStatus         @default(UPCOMING)
+  finalTableSize       Int                      @default(8)
   registrationClosed   Boolean                  @default(false)
   registrationDeadline DateTime?
   seatingPublishedAt   DateTime?
@@ -293,6 +306,7 @@ model TournamentResult {
   id           String     @id @default(cuid())
   tournamentId String
   userId       String
+  factionSlot  Int?
   place        Int
   points       Int        @default(0)
   isFinalTable Boolean    @default(false)
@@ -361,6 +375,7 @@ model TournamentRegistration {
   status       TournamentRegistrationStatus @default(REGISTERED)
   createdAt    DateTime                     @default(now())
   updatedAt    DateTime                     @updatedAt
+  factionSlot  Int?
   promotedAt   DateTime?
   checkedInAt  DateTime?
   cancelledAt  DateTime?
@@ -501,6 +516,7 @@ model TrainingLead {
 
 model LoyaltySettings {
   id                String   @id @default("main")
+  tournamentCompletionXp Int @default(25)
   dailyHandXp       Int      @default(10)
   referralInviterXp Int      @default(100)
   referralInviteeXp Int      @default(50)
@@ -687,4 +703,50 @@ model SeasonStanding {
   @@unique([seasonId, userId])
   @@unique([seasonId, rank])
   @@index([userId, createdAt])
+}
+
+model FactionMembership {
+  seasonId String
+  userId String
+  slot Int
+  assignedAt DateTime @default(now())
+  season Season @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([seasonId, userId])
+  @@index([seasonId, slot])
+}
+
+model CommunityGoal {
+  id String @id @default(cuid())
+  seasonId String
+  title String
+  slot Int?
+  metric String
+  target Int
+  startsAt DateTime
+  endsAt DateTime
+  published Boolean @default(true)
+  createdAt DateTime @default(now())
+  season Season @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  @@index([seasonId, published])
+}
+
+model CosmeticItem {
+  id String @id @default(cuid())
+  title String
+  kind String
+  color String
+  price Int
+  active Boolean @default(true)
+  owned UserCosmetic[]
+}
+
+model UserCosmetic {
+  userId String
+  itemId String
+  equipped Boolean @default(false)
+  purchasedAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  item CosmeticItem @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  @@id([userId, itemId])
 }

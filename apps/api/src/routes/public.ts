@@ -107,10 +107,10 @@ publicRouter.post('/training-leads', async (req, res, next) => {
   } catch (error) { return next(error); }
 });
 
-const userSelect = { id: true, firstName: true, lastName: true, username: true, nickname: true, photoUrl: true, points: true } as const;
+const userSelect = { id: true, firstName: true, lastName: true, username: true, nickname: true, photoUrl: true, points: true, factionMemberships: { where: { season: { isActive: true } }, select: { slot: true }, take: 1 } } as const;
 
 publicRouter.get('/home', async (req, res) => {
-  const user = await prisma.user.findUnique({ where: { id: req.auth!.userId }, select: { ...userSelect, clubXp: true } });
+  const user = await prisma.user.findUnique({ where: { id: req.auth!.userId }, select: { ...userSelect, clubXp: true, lifetimeXp: true } });
   if (!user) return res.status(404).json({ message: 'Пользователь не найден' });
   const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
   const [season, nextTournament, leaders, usersAhead, totalUsers, weeklyResult, finalTables, gamesPlayed, wins, branding, nextSeating] = await Promise.all([
@@ -285,6 +285,8 @@ publicRouter.get('/profile', async (req, res) => {
       email: true,
       role: true,
       clubXp: true,
+      lifetimeXp: true,
+      cosmetics: { where: { equipped: true }, select: { item: true } },
       referralCode: true,
       createdAt: true,
       phoneNumber: true,

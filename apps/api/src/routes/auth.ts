@@ -272,7 +272,7 @@ authRouter.get('/me', requireAuth, async (req, res) => {
   return res.json(serializeUser(user));
 });
 
-function serializeUser(user: { id: string; telegramId: bigint | null; email: string | null; username: string | null; nickname: string | null; firstName: string; lastName: string | null; photoUrl: string | null; role: UserRole; points: number; clubXp: number }) {
+function serializeUser(user: { id: string; telegramId: bigint | null; email: string | null; username: string | null; nickname: string | null; firstName: string; lastName: string | null; photoUrl: string | null; role: UserRole; points: number; clubXp: number; lifetimeXp: number }) {
   return {
     id: user.id,
     telegramId: user.telegramId?.toString() ?? null,
@@ -284,6 +284,7 @@ function serializeUser(user: { id: string; telegramId: bigint | null; email: str
     photoUrl: user.photoUrl,
     role: user.role,
     points: user.points,
-    clubXp: user.clubXp
+    clubXp: user.clubXp,
+    lifetimeXp: user.lifetimeXp
   };
 }

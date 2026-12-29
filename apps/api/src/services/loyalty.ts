@@ -65,7 +65,7 @@ export async function applyClubXpInTransaction(tx: Prisma.TransactionClient, inp
   const user = await tx.user.findUnique({ where: { id: input.userId }, select: { id: true, clubXp: true } });
   if (!user) throw new AppError('Пользователь не найден', 404, 'USER_NOT_FOUND');
   if (user.clubXp + input.amount < 0) throw new AppError('Баланс Club XP не может быть отрицательным', 409, 'NEGATIVE_CLUB_XP');
-  const updated = await tx.user.update({ where: { id: user.id }, data: { clubXp: { increment: input.amount } }, select: { clubXp: true } });
+  const updated = await tx.user.update({ where: { id: user.id }, data: { clubXp: { increment: input.amount }, ...(input.amount > 0 && input.source !== ClubXpSource.REVERSAL ? { lifetimeXp: { increment: input.amount } } : {}) }, select: { clubXp: true } });
   const transaction = await tx.clubXpTransaction.create({
     data: {
       userId: input.userId,

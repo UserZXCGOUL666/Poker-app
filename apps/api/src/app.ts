@@ -9,6 +9,7 @@ import { env, telegramWebhookSecret } from './config.js';
 import { prisma } from './db.js';
 import { adminRouter } from './routes/admin.js';
 import { authRouter } from './routes/auth.js';
+import { communityRouter } from './routes/community.js';
 import { publicRouter } from './routes/public.js';
 import { generateRecurringTournaments } from './services/recurringTournaments.js';
 import { databaseRateLimit } from './services/rateLimit.js';
@@ -83,6 +84,7 @@ app.use('/api/auth/telegram', authLimiter);
 app.use('/api/auth/browser', authLimiter);
 app.use('/api/auth/email', authLimiter);
 app.use('/api/auth', authRouter);
+app.use('/api/community', communityRouter);
 app.use('/api', publicRouter);
 app.use('/api/admin', adminRouter);
 

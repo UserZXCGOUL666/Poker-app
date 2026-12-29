@@ -9,6 +9,7 @@ import { tournamentDate } from '../lib/format';
 import type { PlayerTag, Season, Tournament, TournamentPlayerActionType, TournamentRegistrationStatus, User } from '../types';
 import { Avatar } from './Avatar';
 import { Loading } from './Loading';
+import { FactionMark } from '../pages/CommunityPage';
 import { TournamentTimerPanel } from './TournamentTimerPanel';
 
 type MainUser = Pick<User, 'id' | 'firstName' | 'lastName' | 'username' | 'nickname' | 'photoUrl' | 'points' | 'clubXp'> & {
@@ -20,6 +21,7 @@ type Registration = {
   id: string;
   status: TournamentRegistrationStatus;
   createdAt: string;
+  factionSlot?: number | null;
   user: MainUser;
 };
 
@@ -374,10 +376,13 @@ export function MainTournamentWorkspace({ initialTournamentId, onNotice, onOpenT
             const stats = actionStats.get(registration.user.id) ?? emptyStats();
             const eliminated = stats.eliminated;
             return <article className={`main-player-card ${eliminated ? 'eliminated' : ''}`} key={registration.id}>
-              <header><Avatar firstName={registration.user.firstName} lastName={registration.user.lastName} photoUrl={registration.user.photoUrl} size="md" /><div><strong>{playerLabel(registration.user)}</strong><small>{registrationStatusLabel(registration.status)} · {registration.user.points} PTS · {registration.user.clubXp} XP</small></div>{eliminated && <span className="player-out"><Skull />OUT</span>}</header>
-              <div className="player-action-counters"><span>R <b>{stats.rebuys}</b></span><span>RE <b>{stats.reentries}</b></span><span>B <b>{stats.bounties}</b></span><span>XP <b>+{stats.bonusXp}</b></span></div>
+              <header><Avatar firstName={registration.user.firstName} lastName={registration.user.lastName} photoUrl={registration.user.photoUrl} size="md" /><div><strong>{playerLabel(registration.user)}</strong><FactionMark slot={registration.factionSlot}/><small>{registrationStatusLabel(registration.status)} · {registration.user.points} PTS · {registration.user.clubXp} XP</small></div>{eliminated && <span className="player-out"><Skull />OUT</span>}</header>
+              <div className="player-action-counters"><span>R <b>{stats.rebuys}</b></span><span>RE <b>{stats.reentries}</b></span><span>AD <b>{stats.addons}</b></span><span>BI <b>{stats.buyins||Number(registration.status==='CHECKED_IN'||registration.status==='PLAYED')}</b></span><span>{details.season.customUnitName??'Ед.'} <b>{stats.custom}</b></span><span>B <b>{stats.bounties}</b></span><span>XP <b>+{stats.bonusXp}</b></span></div>
               <div className="main-player-actions">
                 {registration.status === 'REGISTERED' && <button className="checkin" disabled={busy || operationsLocked} onClick={() => void setRegistrationStatus(registration, 'CHECKED_IN')}><UserCheck />Чек-ин</button>}
+                {!eliminated && <button disabled={busy || operationsLocked || stats.buyins>0 || registration.status==='CHECKED_IN' || registration.status==='PLAYED'} onClick={() => void recordAction(registration.user.id, 'BUYIN')}><Coins />Бай-ин</button>}
+                {!eliminated && <button disabled={busy || operationsLocked} onClick={() => void recordAction(registration.user.id, 'ADDON')}><Plus />Аддон</button>}
+                <button disabled={busy || details.status==='CANCELLED' || !!details.season.finalizedAt} onClick={()=>{const v=window.prompt(details.season.customUnitName??'Условная единица','1');if(v!==null&&Number.isInteger(Number(v))&&Number(v)!==0)void recordAction(registration.user.id,'CUSTOM',{value:Number(v),note:details.season.customUnitName});}}><Plus />{details.season.customUnitName??'Единица'}</button>
                 {!eliminated && <button disabled={busy || operationsLocked} onClick={() => void recordAction(registration.user.id, 'REBUY')}><Coins />Ребай</button>}
                 {eliminated ? <button disabled={busy || operationsLocked} onClick={() => void recordAction(registration.user.id, 'REENTRY')}><RotateCcw />Re-entry</button> : <button className="danger" disabled={busy || operationsLocked} onClick={() => void recordAction(registration.user.id, 'ELIMINATION')}><Skull />Выбыл</button>}
                 <button disabled={busy || operationsLocked} onClick={() => setBountyActorId(registration.user.id)}><Crown />Баунти</button>
@@ -387,7 +392,7 @@ export function MainTournamentWorkspace({ initialTournamentId, onNotice, onOpenT
           })}{!filteredRegistrations.length && <div className="main-empty-list"><Users /><strong>Игроки не найдены</strong></div>}</div>
         </div>}
 
-        {activeTab === 'results' && <MainResultsPanel details={details} actions={actions} users={activeRegistrations.map((item) => item.user)} onSaved={() => refresh()} onNotice={onNotice} />}
+        {activeTab === 'results' && <MainResultsPanel details={details} actions={actions} users={activeRegistrations.filter(item=>item.status==='CHECKED_IN'||item.status==='PLAYED'||(actionStats.get(item.user.id)?.buyins??0)>0).map(item=>item.user)} onSaved={() => refresh()} onNotice={onNotice} />}
 
         {activeTab === 'history' && <div className="main-action-history">{actions.map((action) => <article key={action.id}><span className={`action-${action.type.toLowerCase()}`}>{actionIcon(action.type)}</span><div><strong>{actionTitle(action)}</strong><small>{action.note || actionLabel(action.type)} · {tournamentDate(action.createdAt).full}</small></div><em>{playerLabel(action.createdBy)}</em></article>)}{!actions.length && <div className="main-empty-list"><History /><strong>Операций пока нет</strong></div>}</div>}
       </section>
@@ -423,11 +428,13 @@ function MainResultsPanel({ details, actions, users, onSaved, onNotice }: { deta
 
   async function savePlaces() {
     if (entries.length < 2) return setError('Для результатов нужно минимум два игрока');
+    if(entries.some(u=>!Number.isInteger(Number(scores[u.id]))||Number(scores[u.id])<1||Number(scores[u.id])>100000))return setError('Проверьте PTS каждого участника');
+    if(!window.confirm('Подтвердить итоговые места и начислить PTS?'))return;
     setBusy(true); setError(null);
     try {
-      await post(`/admin/tournaments/${details.id}/results`, { results: entries.map((user, index) => ({ userId: user.id, place: index + 1 })) }, 'PUT');
+      await post(`/admin/tournaments/${details.id}/results`, { results: entries.map((user, index) => ({ userId: user.id, place: index + 1, points:Number(scores[user.id]) })) }, 'PUT');
       await onSaved();
-      onNotice('Места сохранены');
+      onNotice('Места сохранены, PTS начислены');
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Не удалось сохранить места'); }
     finally { setBusy(false); }
   }
@@ -449,10 +456,10 @@ function MainResultsPanel({ details, actions, users, onSaved, onNotice }: { deta
   }
 
   return <div className="main-results-panel">
-    <div className="main-results-note"><Trophy /><div><strong>Единые результаты турнира</strong><p>Порядок выбывания уже учтён. При необходимости скорректируйте оставшиеся места стрелками.</p></div></div>
-    <div className="main-results-list">{entries.map((user, index) => <article key={user.id}><span className={index < 3 ? 'podium' : ''}>{index + 1}</span><Avatar firstName={user.firstName} lastName={user.lastName} photoUrl={user.photoUrl} size="sm" /><div><strong>{playerLabel(user)}</strong><small>{index === 0 ? 'Победитель' : `${index + 1} место`}</small></div><label><input type="number" min="1" max="100000" value={scores[user.id] ?? ''} onChange={(event: ChangeEvent<HTMLInputElement>) => setScores((current) => ({ ...current, [user.id]: event.target.value }))} /><b>PTS</b></label><div><button disabled={placesSaved || index === 0} onClick={() => move(index, -1)}><ChevronLeft /></button><button disabled={placesSaved || index === entries.length - 1} onClick={() => move(index, 1)}><ChevronRight /></button></div></article>)}</div>
+    <div className="main-results-note"><Trophy /><div><strong>Единые результаты турнира</strong><p>Проверьте итоговые места после завершения турнира. Подтверждение автоматически начисляет PTS.</p></div></div>
+    <div className="main-results-list">{entries.map((user, index) => <article key={user.id}><span className={index < 3 ? 'podium' : ''}>{index + 1}</span><Avatar firstName={user.firstName} lastName={user.lastName} photoUrl={user.photoUrl} size="sm" /><div><strong>{playerLabel(user)}</strong><small>{index === 0 ? 'Победитель' : `${index + 1} место`}</small></div><label><input type="number" min="1" max="100000" disabled={details.pointBatches.length>0} value={scores[user.id] ?? ''} onChange={(event: ChangeEvent<HTMLInputElement>) => setScores((current) => ({ ...current, [user.id]: event.target.value }))} /><b>PTS</b></label><div><button disabled={placesSaved || index === 0} onClick={() => move(index, -1)}><ChevronLeft /></button><button disabled={placesSaved || index === entries.length - 1} onClick={() => move(index, 1)}><ChevronRight /></button></div></article>)}</div>
     {error && <div className="form-error">{error}</div>}
-    <footer><button className="button secondary" disabled={busy || placesSaved || entries.length < 2} onClick={() => void savePlaces()}><Save />{placesSaved ? 'Места сохранены' : 'Сохранить места'}</button><button className="button primary" disabled={busy || !placesSaved || details.pointBatches.length > 0 || entries.some((user) => !Number.isInteger(Number(scores[user.id])) || Number(scores[user.id]) < 1 || Number(scores[user.id]) > 100_000)} onClick={() => void awardPts()}><Coins />{details.pointBatches.length ? 'PTS уже начислены' : 'Начислить PTS автоматически'}</button></footer>
+    <footer><button className="button secondary" disabled={busy || placesSaved || entries.length < 2} onClick={() => void savePlaces()}><Save />{placesSaved ? 'Места сохранены' : 'Подтвердить итоги и PTS'}</button><button className="button primary" disabled={busy || !placesSaved || details.pointBatches.length > 0 || entries.some((user) => !Number.isInteger(Number(scores[user.id])) || Number(scores[user.id]) < 1 || Number(scores[user.id]) > 100_000)} onClick={() => void awardPts()}><Coins />{details.pointBatches.length ? 'PTS уже начислены' : 'Начислить PTS автоматически'}</button></footer>
   </div>;
 }
 
@@ -470,6 +477,9 @@ function buildActionStats(actions: TournamentAction[]) {
   const chronological = [...actions].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime() || a.id.localeCompare(b.id));
   for (const action of chronological) {
     const stats = result.get(action.userId) ?? emptyStats();
+    if (action.type === 'BUYIN') stats.buyins=1;
+    if (action.type === 'ADDON') stats.addons+=action.value;
+    if (action.type === 'CUSTOM') stats.custom+=action.value;
     if (action.type === 'REBUY') stats.rebuys += action.value;
     if (action.type === 'REENTRY') { stats.reentries += action.value; stats.eliminated = false; }
     if (action.type === 'ELIMINATION') { stats.eliminated = true; stats.lastEliminationId = action.id; }
@@ -480,7 +490,7 @@ function buildActionStats(actions: TournamentAction[]) {
   return result;
 }
 
-function emptyStats() { return { rebuys: 0, reentries: 0, bounties: 0, bonusXp: 0, eliminated: false, lastEliminationId: '' }; }
+function emptyStats() { return { buyins:0, addons:0, custom:0, rebuys: 0, reentries: 0, bounties: 0, bonusXp: 0, eliminated: false, lastEliminationId: '' }; }
 
 function seatPosition(index: number, count: number): CSSProperties {
   const angle = -Math.PI / 2 + index * (Math.PI * 2 / count);
@@ -496,12 +506,13 @@ function playerLabel(user: { firstName: string; lastName?: string | null; userna
 function defaultTournamentScore(index: number) { return [500, 350, 250, 150, 100, 75, 60, 50, 40, 30][index] ?? 20; }
 function statusLabel(status: Tournament['status']) { return { UPCOMING: 'Предстоящий', ACTIVE: 'Идёт', FINISHED: 'Завершён', CANCELLED: 'Отменён' }[status]; }
 function registrationStatusLabel(value: TournamentRegistrationStatus) { return { REGISTERED: 'В основном списке', WAITLISTED: 'Лист ожидания', CHECKED_IN: 'Чек-ин', PLAYED: 'Сыграл', CANCELLED: 'Отменено' }[value]; }
-function actionLabel(type: TournamentActionType) { return { REBUY: 'Ребай', REENTRY: 'Повторный вход', ELIMINATION: 'Выбывание', BOUNTY: 'Баунти', BONUS_XP: 'Бонус Club XP' }[type]; }
+function actionLabel(type: TournamentActionType) { return { BUYIN:'Бай-ин', ADDON:'Аддон', CUSTOM:'Условная единица', REBUY: 'Ребай', REENTRY: 'Повторный вход', ELIMINATION: 'Выбывание', BOUNTY: 'Баунти', BONUS_XP: 'Бонус Club XP' }[type]; }
 function actionNotice(type: TournamentActionType, value = 1) { return type === 'BONUS_XP' ? `Начислено ${value} Club XP` : `${actionLabel(type)} зафиксирован`; }
 function actionIcon(type: TournamentActionType) { return type === 'REBUY' ? <Coins /> : type === 'REENTRY' ? <RotateCcw /> : type === 'ELIMINATION' ? <Skull /> : type === 'BOUNTY' ? <Crown /> : <Sparkles />; }
 function actionTitle(action: TournamentAction) {
   const user = playerLabel(action.user);
   if (action.type === 'BOUNTY') return `${user} выбил ${action.targetUser ? playerLabel(action.targetUser) : 'игрока'}`;
+  if(action.type==='CUSTOM')return `${user}: ${action.note??'Условная единица'} ${action.value>0?'+':''}${action.value}`;
   if (action.type === 'BONUS_XP') return `${user}: +${action.value} Club XP`;
   return `${user}: ${actionLabel(action.type)}`;
 }

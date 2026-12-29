@@ -2,7 +2,8 @@ import {
   Award, BarChart3, CalendarCheck, Camera, CheckCircle2, ChevronRight, CircleHelp, Coins, Copy, Crown, Edit3, Flame, Gift, History,
   LockKeyhole, Medal, Phone, Save, Send, ShieldCheck, Spade, Target, Trash2, Trophy, UserPlus, Users, X, Zap
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { FactionMark } from './CommunityPage';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Avatar } from '../components/Avatar';
 import { ErrorState, Loading } from '../components/Loading';
@@ -18,6 +19,7 @@ function profileTabFromQuery(value: string | null): ProfileTab {
   return profileTabs.includes(value as ProfileTab) ? value as ProfileTab : 'overview';
 }
 type Profile = User & {
+  cosmetics?: {item:{kind:string;title:string;color:string}}[];
   rank: number;
   createdAt: string;
   referralCode: string | null;
@@ -83,7 +85,7 @@ function achievementIcon(icon: string, locked = false) {
 
 const xpSourceLabel: Record<ClubXpTransaction['source'], string> = {
   DAILY_HAND: 'Раздача дня', REFERRAL_INVITER: 'Приглашение друга', REFERRAL_INVITEE: 'Первое посещение',
-  ACHIEVEMENT: 'Достижение', ADMIN_ADJUSTMENT: 'Администратор', REVERSAL: 'Отмена операции'
+  ACHIEVEMENT: 'Достижение', ADMIN_ADJUSTMENT: 'Администратор', REVERSAL: 'Отмена операции', COSMETIC_PURCHASE: 'Покупка косметики', TOURNAMENT_COMPLETED: 'Завершённый турнир'
 };
 
 function readFile(file: File) {
@@ -314,12 +316,15 @@ export function ProfilePage() {
   const unlockedAchievements = profile.achievementCatalog.filter((item) => item.isUnlocked);
   const lockedAchievements = profile.achievementCatalog.filter((item) => !item.isUnlocked);
 
+  const equipped = (kind:string)=>profile.cosmetics?.find(c=>c.item.kind===kind)?.item;
+  const frame=equipped("FRAME"), background=equipped("BACKGROUND"), title=equipped("TITLE"), badge=equipped("BADGE");
   return <div className="page profile-page">
-    <section className="profile-hero">
-      <Avatar firstName={profile.firstName} lastName={profile.lastName} photoUrl={profile.photoUrl} size="lg" />
+    <section className="profile-hero" style={background?{background:background.color}:undefined}>
+      <span className={frame?"profile-cosmetic-frame":undefined} style={frame?{"--cosmetic":frame.color} as CSSProperties:undefined}><Avatar firstName={profile.firstName} lastName={profile.lastName} photoUrl={profile.photoUrl} size="lg" /></span>
       <button className="profile-edit-button" onClick={openEditor}><Edit3 /> Изменить профиль</button>
       <h1>{profile.nickname || profile.username || `${profile.firstName} ${profile.lastName ?? ''}`}</h1>
       <p>{profile.nickname ? `${profile.firstName} ${profile.lastName ?? ''}` : profile.username ? `@${profile.username}` : 'Игрок Poker Club'}</p>
+      <FactionMark slot={profile.factionMemberships?.[0]?.slot}/>{title&&<strong style={{color:title.color}}>{title.title}</strong>}{badge&&<span style={{color:badge.color}}>♦ {badge.title}</span>}<Link className="button secondary" to="/privileges">Косметика профиля</Link>
       {profile.role === 'ADMIN' && <span className="admin-pill"><ShieldCheck size={14} /> Администратор</span>}
     </section>
     {profileMessage && !editing && <div className="profile-save-message">{profileMessage}</div>}
